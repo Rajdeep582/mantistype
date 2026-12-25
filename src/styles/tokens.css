@@ -1,0 +1,389 @@
+/* Keyflow Design System Tokens
+ * 6 curated, original, WCAG AA-compliant themes.
+ * Zero-runtime theme switching via data-theme on <html>.
+ */
+
+:root {
+  --font-mono:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Default fallback (Obsidian) */
+  --bg: #0c0f12;
+  --surface: #13171d;
+  --surface-elevated: #1a2029;
+  --border: #232a35;
+  --border-strong: #323c4b;
+
+  --text: #eef2f6;
+  --text-dim: #7f8a9a;
+  --text-muted: #9aa5b4;
+  --text-correct: #eef2f6;
+  --caret: #6cc6e6;
+  --accent: #6cc6e6;
+  --accent-ink: #081217;
+  --accent-soft: rgba(108, 198, 230, 0.16);
+  --accent-glow: rgba(108, 198, 230, 0.38);
+
+  --success: #63c795;
+  --error: #f06f78;
+  --error-soft: rgba(240, 111, 120, 0.18);
+  --error-bg: rgba(240, 111, 120, 0.14);
+  --warning: #eab664;
+
+  /* Keyboard hardware tokens */
+  --kb-chassis: #11151b;
+  --kb-chassis-border: #1e2530;
+  --key-bg: #161b22;
+  --key-border: #252d39;
+  --key-legend: #98a4b5;
+  --key-legend-active: #eef2f6;
+  --key-bump: #4a5566;
+  --key-active-bg: #233340;
+  --key-active-border: #6cc6e6;
+  --key-next-bg: rgba(108, 198, 230, 0.14);
+  --key-next-border: rgba(108, 198, 230, 0.72);
+  --key-error-bg: rgba(240, 111, 120, 0.24);
+  --key-error-border: #f06f78;
+
+  /* Finger zone palette (restrained, calm saturation) */
+  --finger-l-pinky: #c88aa8;
+  --finger-l-ring: #d6a473;
+  --finger-l-middle: #78b896;
+  --finger-l-index: #6eb3d6;
+  --finger-thumb: #9aa7ba;
+  --finger-r-index: #7c9ce0;
+  --finger-r-middle: #78b896;
+  --finger-r-ring: #d6a473;
+  --finger-r-pinky: #c88aa8;
+
+  --hand-silhouette: rgba(238, 242, 246, 0.16);
+  --hand-silhouette-active: rgba(108, 198, 230, 0.5);
+  --reach-arc: rgba(108, 198, 230, 0.34);
+
+  /* Motion & Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --shadow-overlay: 0 24px 64px rgba(0, 0, 0, 0.48), 0 0 0 1px var(--border);
+
+  /* Fluid typing metrics */
+  --typing-font-size: clamp(1.375rem, 1.9vw, 1.875rem);
+  --typing-line-height: 1.72;
+  --chrome-idle-opacity: 0.92;
+  --chrome-typing-opacity: 0.08;
+}
+
+/* 1. Obsidian — Default Dark */
+html[data-theme="obsidian"] {
+  color-scheme: dark;
+  --bg: #0c0f12;
+  --surface: #13171d;
+  --surface-elevated: #1a2029;
+  --border: #232a35;
+  --border-strong: #323c4b;
+  --text: #eef2f6;
+  --text-dim: #7f8a9a;
+  --text-muted: #9aa5b4;
+  --text-correct: #eef2f6;
+  --caret: #6cc6e6;
+  --accent: #6cc6e6;
+  --accent-ink: #081217;
+  --accent-soft: rgba(108, 198, 230, 0.16);
+  --accent-glow: rgba(108, 198, 230, 0.36);
+  --success: #63c795;
+  --error: #f06f78;
+  --error-soft: rgba(240, 111, 120, 0.18);
+  --error-bg: rgba(240, 111, 120, 0.14);
+  --warning: #eab664;
+  --kb-chassis: #101419;
+  --kb-chassis-border: #1d242e;
+  --key-bg: #151a21;
+  --key-border: #242c38;
+  --key-legend: #98a4b5;
+  --key-legend-active: #eef2f6;
+  --key-bump: #505c6e;
+  --key-active-bg: #20313d;
+  --key-active-border: #6cc6e6;
+  --key-next-bg: rgba(108, 198, 230, 0.14);
+  --key-next-border: rgba(108, 198, 230, 0.72);
+  --key-error-bg: rgba(240, 111, 120, 0.24);
+  --key-error-border: #f06f78;
+  --hand-silhouette: rgba(238, 242, 246, 0.16);
+  --hand-silhouette-active: rgba(108, 198, 230, 0.56);
+  --reach-arc: rgba(108, 198, 230, 0.38);
+  --shadow-overlay: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border);
+}
+
+/* 2. Paper — Crisp Light */
+html[data-theme="paper"] {
+  color-scheme: light;
+  --bg: #f5f4ef;
+  --surface: #eceae2;
+  --surface-elevated: #fbfaf6;
+  --border: #d8d5cb;
+  --border-strong: #c2beb2;
+  --text: #16181d;
+  --text-dim: #5c626d;
+  --text-muted: #464c56;
+  --text-correct: #16181d;
+  --caret: #1c5f94;
+  --accent: #1c5f94;
+  --accent-ink: #f7f9fb;
+  --accent-soft: rgba(28, 95, 148, 0.12);
+  --accent-glow: rgba(28, 95, 148, 0.26);
+  --success: #1f6b47;
+  --error: #b42c3a;
+  --error-soft: rgba(180, 44, 58, 0.12);
+  --error-bg: rgba(180, 44, 58, 0.1);
+  --warning: #8f5c0c;
+  --kb-chassis: #eae7df;
+  --kb-chassis-border: #d4d0c5;
+  --key-bg: #fcfbf8;
+  --key-border: #d2cec2;
+  --key-legend: #545a64;
+  --key-legend-active: #16181d;
+  --key-bump: #a7a295;
+  --key-active-bg: #d9e8f4;
+  --key-active-border: #1c5f94;
+  --key-next-bg: rgba(28, 95, 148, 0.1);
+  --key-next-border: rgba(28, 95, 148, 0.72);
+  --key-error-bg: rgba(180, 44, 58, 0.16);
+  --key-error-border: #b42c3a;
+  --finger-l-pinky: #9b4b72;
+  --finger-l-ring: #9d6328;
+  --finger-l-middle: #2f7a53;
+  --finger-l-index: #1d6f96;
+  --finger-thumb: #596270;
+  --finger-r-index: #3d5ea3;
+  --finger-r-middle: #2f7a53;
+  --finger-r-ring: #9d6328;
+  --finger-r-pinky: #9b4b72;
+  --hand-silhouette: rgba(22, 24, 29, 0.15);
+  --hand-silhouette-active: rgba(28, 95, 148, 0.56);
+  --reach-arc: rgba(28, 95, 148, 0.36);
+  --shadow-overlay: 0 24px 60px rgba(22, 24, 29, 0.14), 0 0 0 1px var(--border);
+}
+
+/* 3. Graphite — Matte Studio Dark */
+html[data-theme="graphite"] {
+  color-scheme: dark;
+  --bg: #181a1e;
+  --surface: #202328;
+  --surface-elevated: #272b32;
+  --border: #323740;
+  --border-strong: #434955;
+  --text: #f0eee9;
+  --text-dim: #92969f;
+  --text-muted: #b0b3bb;
+  --text-correct: #f0eee9;
+  --caret: #e2b46b;
+  --accent: #e2b46b;
+  --accent-ink: #1a1610;
+  --accent-soft: rgba(226, 180, 107, 0.16);
+  --accent-glow: rgba(226, 180, 107, 0.32);
+  --success: #79c496;
+  --error: #f07a75;
+  --error-soft: rgba(240, 122, 117, 0.18);
+  --error-bg: rgba(240, 122, 117, 0.14);
+  --warning: #e2b46b;
+  --kb-chassis: #1c1e23;
+  --kb-chassis-border: #2c3038;
+  --key-bg: #22252b;
+  --key-border: #343942;
+  --key-legend: #a6aab3;
+  --key-legend-active: #f0eee9;
+  --key-bump: #5d636f;
+  --key-active-bg: #3a3326;
+  --key-active-border: #e2b46b;
+  --key-next-bg: rgba(226, 180, 107, 0.14);
+  --key-next-border: rgba(226, 180, 107, 0.72);
+  --key-error-bg: rgba(240, 122, 117, 0.22);
+  --key-error-border: #f07a75;
+  --hand-silhouette: rgba(240, 238, 233, 0.17);
+  --hand-silhouette-active: rgba(226, 180, 107, 0.56);
+  --reach-arc: rgba(226, 180, 107, 0.38);
+  --shadow-overlay: 0 24px 64px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--border);
+}
+
+/* 4. Matcha — Botanical Sage Light */
+html[data-theme="matcha"] {
+  color-scheme: light;
+  --bg: #eef2eb;
+  --surface: #e2e8dd;
+  --surface-elevated: #f6f8f4;
+  --border: #c9d2c2;
+  --border-strong: #b0bca8;
+  --text: #1b281f;
+  --text-dim: #4c5e51;
+  --text-muted: #39483d;
+  --text-correct: #1b281f;
+  --caret: #266542;
+  --accent: #266542;
+  --accent-ink: #f4f8f5;
+  --accent-soft: rgba(38, 101, 66, 0.12);
+  --accent-glow: rgba(38, 101, 66, 0.25);
+  --success: #266542;
+  --error: #a5353a;
+  --error-soft: rgba(165, 53, 58, 0.12);
+  --error-bg: rgba(165, 53, 58, 0.1);
+  --warning: #875914;
+  --kb-chassis: #e0e6db;
+  --kb-chassis-border: #c6d0bf;
+  --key-bg: #f6f9f4;
+  --key-border: #c4cebd;
+  --key-legend: #495a4e;
+  --key-legend-active: #1b281f;
+  --key-bump: #94a28f;
+  --key-active-bg: #d1e3d6;
+  --key-active-border: #266542;
+  --key-next-bg: rgba(38, 101, 66, 0.1);
+  --key-next-border: rgba(38, 101, 66, 0.72);
+  --key-error-bg: rgba(165, 53, 58, 0.16);
+  --key-error-border: #a5353a;
+  --finger-l-pinky: #924a67;
+  --finger-l-ring: #915f27;
+  --finger-l-middle: #286e48;
+  --finger-l-index: #266d7e;
+  --finger-thumb: #4f5f54;
+  --finger-r-index: #385a8e;
+  --finger-r-middle: #286e48;
+  --finger-r-ring: #915f27;
+  --finger-r-pinky: #924a67;
+  --hand-silhouette: rgba(27, 40, 31, 0.15);
+  --hand-silhouette-active: rgba(38, 101, 66, 0.56);
+  --reach-arc: rgba(38, 101, 66, 0.36);
+  --shadow-overlay: 0 24px 60px rgba(27, 40, 31, 0.14), 0 0 0 1px var(--border);
+}
+
+/* 5. Nordic Mist — Polar Twilight Dark */
+html[data-theme="nordic-mist"] {
+  color-scheme: dark;
+  --bg: #121820;
+  --surface: #19212c;
+  --surface-elevated: #202a38;
+  --border: #293647;
+  --border-strong: #394a60;
+  --text: #e6edf5;
+  --text-dim: #8195ad;
+  --text-muted: #a1b2c7;
+  --text-correct: #e6edf5;
+  --caret: #73cac4;
+  --accent: #73cac4;
+  --accent-ink: #091716;
+  --accent-soft: rgba(115, 202, 196, 0.16);
+  --accent-glow: rgba(115, 202, 196, 0.34);
+  --success: #70c9a3;
+  --error: #ee7d88;
+  --error-soft: rgba(238, 125, 136, 0.18);
+  --error-bg: rgba(238, 125, 136, 0.14);
+  --warning: #ebc073;
+  --kb-chassis: #151d27;
+  --kb-chassis-border: #233040;
+  --key-bg: #1b2430;
+  --key-border: #2b384a;
+  --key-legend: #9ab0c7;
+  --key-legend-active: #e6edf5;
+  --key-bump: #51657d;
+  --key-active-bg: #1f363c;
+  --key-active-border: #73cac4;
+  --key-next-bg: rgba(115, 202, 196, 0.14);
+  --key-next-border: rgba(115, 202, 196, 0.72);
+  --key-error-bg: rgba(238, 125, 136, 0.22);
+  --key-error-border: #ee7d88;
+  --hand-silhouette: rgba(230, 237, 245, 0.16);
+  --hand-silhouette-active: rgba(115, 202, 196, 0.56);
+  --reach-arc: rgba(115, 202, 196, 0.38);
+  --shadow-overlay: 0 24px 64px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border);
+}
+
+/* 6. Amber Terminal — Warm Phosphor Dark */
+html[data-theme="amber-terminal"] {
+  color-scheme: dark;
+  --bg: #110f0c;
+  --surface: #191611;
+  --surface-elevated: #221d16;
+  --border: #30281f;
+  --border-strong: #43372a;
+  --text: #f5e8d0;
+  --text-dim: #9e9078;
+  --text-muted: #bfb095;
+  --text-correct: #f5e8d0;
+  --caret: #f2aa3c;
+  --accent: #f2aa3c;
+  --accent-ink: #1a1103;
+  --accent-soft: rgba(242, 170, 60, 0.16);
+  --accent-glow: rgba(242, 170, 60, 0.34);
+  --success: #8bc47e;
+  --error: #f17563;
+  --error-soft: rgba(241, 117, 99, 0.18);
+  --error-bg: rgba(241, 117, 99, 0.14);
+  --warning: #f2aa3c;
+  --kb-chassis: #15120e;
+  --kb-chassis-border: #282118;
+  --key-bg: #1b1712;
+  --key-border: #2f281e;
+  --key-legend: #b6a68a;
+  --key-legend-active: #f5e8d0;
+  --key-bump: #685a44;
+  --key-active-bg: #3b2a12;
+  --key-active-border: #f2aa3c;
+  --key-next-bg: rgba(242, 170, 60, 0.14);
+  --key-next-border: rgba(242, 170, 60, 0.72);
+  --key-error-bg: rgba(241, 117, 99, 0.22);
+  --key-error-border: #f17563;
+  --finger-l-pinky: #d48ca1;
+  --finger-l-ring: #e09f5c;
+  --finger-l-middle: #8bbf8a;
+  --finger-l-index: #7db4c9;
+  --finger-thumb: #b4a58a;
+  --finger-r-index: #9aa0d6;
+  --finger-r-middle: #8bbf8a;
+  --finger-r-ring: #e09f5c;
+  --finger-r-pinky: #d48ca1;
+  --hand-silhouette: rgba(245, 232, 208, 0.17);
+  --hand-silhouette-active: rgba(242, 170, 60, 0.56);
+  --reach-arc: rgba(242, 170, 60, 0.38);
+  --shadow-overlay: 0 24px 64px rgba(0, 0, 0, 0.56), 0 0 0 1px var(--border);
+}
+
+/* Monochrome finger palette override */
+html[data-finger-palette="mono"] {
+  --finger-l-pinky: var(--accent);
+  --finger-l-ring: var(--accent);
+  --finger-l-middle: var(--accent);
+  --finger-l-index: var(--accent);
+  --finger-thumb: var(--accent);
+  --finger-r-index: var(--accent);
+  --finger-r-middle: var(--accent);
+  --finger-r-ring: var(--accent);
+  --finger-r-pinky: var(--accent);
+}
+
+/* High contrast toggle */
+html[data-contrast="high"][data-theme="obsidian"],
+html[data-contrast="high"][data-theme="graphite"],
+html[data-contrast="high"][data-theme="nordic-mist"],
+html[data-contrast="high"][data-theme="amber-terminal"] {
+  --bg: #000000;
+  --surface: #0b0b0b;
+  --text: #ffffff;
+  --text-dim: #b8c2d0;
+  --text-muted: #dce2ec;
+  --border: #4a5568;
+  --key-border: #556070;
+  --key-legend: #dce2ec;
+}
+
+html[data-contrast="high"][data-theme="paper"],
+html[data-contrast="high"][data-theme="matcha"] {
+  --bg: #ffffff;
+  --surface: #f2f2f2;
+  --text: #000000;
+  --text-dim: #333333;
+  --text-muted: #1a1a1a;
+  --border: #595959;
+  --key-border: #4a4a4a;
+  --key-legend: #1a1a1a;
+}

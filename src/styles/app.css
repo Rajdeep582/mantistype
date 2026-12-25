@@ -1,0 +1,598 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+@import "tailwindcss";
+@import "./tokens.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  user-select: none;
+  overflow: hidden;
+  /* Window Controls Overlay safe inset support */
+  padding-top: env(titlebar-area-height, 0px);
+}
+
+/* Focus ring strictly for keyboard users */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.kf-palette-input:focus-visible {
+  outline: none;
+}
+
+/* App Shell */
+.kf-shell {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: clamp(0.75rem, 1.8vw, 1.5rem) clamp(1rem, 3vw, 2.75rem);
+  overflow: hidden;
+}
+
+/* Subtle Window Controls Overlay drag strip on installed desktop PWAs */
+@media (display-mode: window-controls-overlay) {
+  .kf-wco-drag {
+    -webkit-app-region: drag;
+    app-region: drag;
+  }
+  .kf-wco-drag button,
+  .kf-wco-drag a,
+  .kf-wco-drag input {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
+}
+
+/* Zen Focus Fade Chrome */
+.kf-chrome {
+  opacity: var(--chrome-idle-opacity);
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
+}
+
+.kf-shell[data-typing="true"]:not([data-chrome-revealed="true"]) .kf-chrome {
+  opacity: var(--chrome-typing-opacity);
+}
+
+.kf-shell[data-typing="true"]:not([data-chrome-revealed="true"]) .kf-chrome:focus-within {
+  opacity: 0.92;
+}
+
+/* Typing Stage */
+.kf-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  gap: clamp(1.25rem, 3.5vh, 2.75rem);
+  width: 100%;
+}
+
+/* Live subtle counter during typing (faded unless user sets visible) */
+.kf-live-metrics {
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+  color: var(--accent);
+  min-height: 1.5rem;
+  transition: opacity 280ms ease;
+}
+
+/* Text Stream Viewport — strictly isolated containment & reserved height (CLS = 0.000) */
+.kf-stream-shell {
+  position: relative;
+  width: min(100%, 66rem);
+  height: calc(var(--typing-font-size) * var(--typing-line-height) * 3);
+  min-height: calc(var(--typing-font-size) * var(--typing-line-height) * 3);
+  overflow: hidden;
+  contain: strict;
+  cursor: text;
+}
+
+.kf-stream-viewport {
+  position: relative;
+  overflow: hidden;
+  /* Height set dynamically from computed line height × 3 lines */
+  height: calc(var(--typing-font-size) * var(--typing-line-height) * 3);
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.92) 0%,
+    rgba(0, 0, 0, 1) 18%,
+    rgba(0, 0, 0, 1) 82%,
+    rgba(0, 0, 0, 0.88) 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.92) 0%,
+    rgba(0, 0, 0, 1) 18%,
+    rgba(0, 0, 0, 1) 82%,
+    rgba(0, 0, 0, 0.88) 100%
+  );
+}
+
+.kf-stream-lines {
+  position: relative;
+  font-family: var(--font-mono);
+  font-size: var(--typing-font-size);
+  line-height: var(--typing-line-height);
+  letter-spacing: 0.01em;
+  font-variant-ligatures: none;
+  font-feature-settings:
+    "liga" 0,
+    "calt" 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  padding: 0 8px;
+}
+
+/* Words & Characters — mutated directly via dataset.state */
+.kf-word {
+  display: inline-block;
+  margin-right: 0;
+}
+
+.kf-char {
+  position: relative;
+  display: inline;
+  color: var(--text-dim);
+  transition: color 70ms linear;
+}
+
+.kf-char[data-state="correct"] {
+  color: var(--text-correct);
+}
+
+.kf-char[data-state="incorrect"] {
+  color: var(--error);
+  background: var(--error-bg);
+  border-radius: 3px;
+  text-decoration: underline;
+  text-decoration-color: var(--error);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.kf-char[data-state="extra"] {
+  color: var(--error);
+  opacity: 0.82;
+  background: var(--error-soft);
+  border-radius: 3px;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 4px;
+}
+
+.kf-char[data-state="corrected"] {
+  color: var(--text-correct);
+  text-decoration: underline;
+  text-decoration-color: var(--warning);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.kf-char[data-state="space"] {
+  display: inline;
+}
+
+.kf-char[data-state="space"][data-err="1"] {
+  background: var(--error-bg);
+  border-radius: 2px;
+  text-decoration: underline;
+  text-decoration-color: var(--error);
+  text-decoration-thickness: 2px;
+}
+
+.kf-char[data-newline="1"] {
+  color: var(--text-dim);
+  opacity: 0.55;
+}
+
+/* Hidden IME input anchored off-flow */
+.kf-hidden-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 16px;
+}
+
+/* GPU-composited Spring Caret */
+.kf-caret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 4;
+  border-radius: 2px;
+  background: var(--caret);
+  box-shadow: 0 0 12px var(--accent-glow);
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity;
+}
+
+.kf-caret[data-style="bar"] {
+  width: 2.5px;
+  height: calc(var(--typing-font-size) * 1.18);
+}
+
+.kf-caret[data-style="underline"] {
+  width: calc(var(--typing-font-size) * 0.6);
+  height: 3px;
+  border-radius: 2px;
+}
+
+.kf-caret[data-style="block"] {
+  width: calc(var(--typing-font-size) * 0.62);
+  height: calc(var(--typing-font-size) * 1.16);
+  opacity: 0.28;
+  border-radius: 4px;
+}
+
+@keyframes kf-caret-blink {
+  0%,
+  44% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0.14;
+  }
+}
+
+@keyframes kf-caret-blink-block {
+  0%,
+  44% {
+    opacity: 0.3;
+  }
+  56%,
+  100% {
+    opacity: 0.08;
+  }
+}
+
+.kf-caret[data-idle="true"] {
+  animation: kf-caret-blink 1.05s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.kf-caret[data-style="block"][data-idle="true"] {
+  animation-name: kf-caret-blink-block;
+}
+
+/* Focus-loss calm overlay */
+.kf-blur-overlay {
+  position: absolute;
+  inset: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  z-index: 6;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.kf-blur-overlay[data-visible="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Miniature Keyboard & Hand Gesture Container */
+.kf-kb-dock {
+  width: min(100%, 54rem);
+  aspect-ratio: 771.8 / 294.6;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  contain: layout style;
+  transition:
+    opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.kf-kb-dock[data-hidden="true"] {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, 10px, 0);
+}
+
+.kf-kb-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+/* Keycap CSS rules driven purely by data attributes / CSS vars */
+.kf-key-group {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 65ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+
+.kf-key-cap {
+  fill: var(--key-bg);
+  stroke: var(--key-border);
+  stroke-width: 1;
+  transition:
+    fill 70ms ease,
+    stroke 70ms ease,
+    filter 90ms ease;
+}
+
+.kf-key-glow {
+  opacity: 0;
+  fill: var(--key-glow-color, var(--accent));
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+
+.kf-key-legend {
+  fill: var(--key-legend);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 11px;
+  pointer-events: none;
+  user-select: none;
+  transition: fill 70ms ease;
+}
+
+.kf-key-legend-sub {
+  fill: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  opacity: 0.72;
+  pointer-events: none;
+  user-select: none;
+}
+
+.kf-key-bump {
+  fill: var(--key-bump);
+  pointer-events: none;
+}
+
+/* Anticipatory target glow */
+.kf-key-group[data-next="true"] .kf-key-cap {
+  fill: var(--key-next-bg);
+  stroke: var(--key-next-color, var(--key-next-border));
+  stroke-width: 1.5;
+}
+
+.kf-key-group[data-next="true"] .kf-key-legend {
+  fill: var(--key-legend-active);
+}
+
+.kf-key-group[data-next="true"] .kf-key-glow {
+  opacity: 0.16;
+}
+
+/* Live physical depression */
+.kf-key-group[data-pressed="true"] {
+  transform: translate3d(0, 1.8px, 0) scale(0.97);
+}
+
+.kf-key-group[data-pressed="true"] .kf-key-cap {
+  fill: var(--key-active-bg);
+  stroke: var(--key-active-border);
+  stroke-width: 1.6;
+}
+
+.kf-key-group[data-pressed="true"] .kf-key-legend {
+  fill: var(--key-legend-active);
+}
+
+.kf-key-group[data-pressed="true"] .kf-key-glow {
+  opacity: 0.28;
+}
+
+/* Wrong key press restrained pulse */
+@keyframes kf-error-flash {
+  0% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.kf-key-group[data-error="true"] .kf-key-cap {
+  fill: var(--key-error-bg);
+  stroke: var(--key-error-border);
+  stroke-width: 1.6;
+}
+
+.kf-key-group[data-error="true"] .kf-key-glow {
+  fill: var(--error);
+  animation: kf-error-flash 260ms ease-out forwards;
+}
+
+/* Hand / Fingertip Guide */
+.kf-fingertip {
+  will-change: transform, opacity;
+  transition: opacity 180ms ease;
+}
+
+.kf-reach-arc {
+  fill: none;
+  stroke: var(--reach-arc);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-dasharray: 3 3;
+  will-change: opacity;
+  transition: opacity 140ms ease;
+}
+
+.kf-hand-outline {
+  fill: none;
+  stroke: var(--hand-silhouette);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  transition:
+    stroke 160ms ease,
+    opacity 180ms ease;
+}
+
+.kf-hand-outline[data-active="true"] {
+  stroke: var(--hand-silhouette-active);
+}
+
+/* Bottom subtle key hint bar */
+.kf-bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.76rem;
+  color: var(--text-dim);
+  min-height: 1.75rem;
+}
+
+.kf-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.1rem 0.38rem;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+/* Quiet Modal / Drawer Surfaces */
+.kf-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--bg) 68%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.kf-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-overlay);
+  color: var(--text);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Zen Freeform subtle fade */
+.kf-zen-cursor {
+  color: var(--text-correct);
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .kf-chrome,
+  .kf-key-group,
+  .kf-key-cap,
+  .kf-key-glow,
+  .kf-kb-dock,
+  .kf-char,
+  .kf-blur-overlay,
+  .kf-caret {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Screen-reader only utility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Responsive adjustments */
+@media (max-width: 900px) {
+  .kf-shell {
+    padding: 0.75rem 1rem;
+  }
+  .kf-bottom-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
