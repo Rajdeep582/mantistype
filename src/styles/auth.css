@@ -1,0 +1,179 @@
+.tools :is(.account-toggle, .about-toggle) {
+  display: flex;
+  align-items: center;
+  width: auto;
+  padding: 0 10px;
+  gap: 8px;
+  font-weight: 500;
+}
+.account-toggle span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 125px;
+}
+.auth-panel {
+  width: min(420px, 94vw);
+  max-height: 94svh;
+}
+.auth-panel .panel {
+  padding: 28px clamp(19px, 4vw, 34px) 20px;
+}
+.auth-panel .panel-title {
+  position: absolute;
+  right: 12px;
+  top: 8px;
+  background: none;
+  color: var(--dim);
+}
+.auth .brand-mark {
+  display: block;
+  margin: 0 auto 12px;
+  width: 42px;
+}
+.auth h2 {
+  text-align: center;
+  font-size: 24px;
+  letter-spacing: -0.045em;
+}
+.auth > p {
+  font-size: 14px;
+  max-width: 305px;
+  text-align: center;
+  margin: 6px auto 22px;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--dim) 67%, var(--ink));
+}
+.auth .switcher {
+  margin-bottom: 20px;
+}
+.auth .switcher button {
+  flex: 1;
+  padding: 8px 12px;
+}
+.auth form {
+  display: grid;
+  gap: 16px;
+}
+.auth form label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  min-width: 0;
+  gap: 7px;
+  border: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--legend);
+}
+.auth label div {
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  padding: 0 12px;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  height: 45px;
+  background: var(--bg);
+  color: var(--dim);
+}
+.auth label svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.auth label div:focus-within {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.auth label input {
+  font-weight: 400;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  font-size: 14px;
+  color: var(--ink);
+  outline: none;
+}
+.auth label button {
+  padding: 8px;
+  margin-right: -8px;
+}
+.auth .primary {
+  margin-top: 5px;
+  width: 100%;
+  height: 45px;
+}
+.auth .guest {
+  display: block;
+  margin: 12px auto 0;
+  font-size: 13px;
+  padding: 7px 12px;
+  color: var(--legend);
+}
+.auth .guest:hover {
+  color: var(--accent);
+}
+.auth form [role="alert"],
+.dashboard [role="alert"] {
+  color: var(--error);
+  font-size: 13px;
+  margin: 0;
+}
+.sign-out {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  color: var(--legend);
+  font-size: 13px;
+}
+.identity {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.identity > div:nth-child(2) {
+  max-width: min(45vw, 278px);
+}
+@media (max-width: 940px) {
+  .tools :is(.account-toggle, .about-toggle) {
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+  }
+  .about-toggle span,
+  .account-toggle span {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .tools :is(.account-toggle, .about-toggle) {
+    width: 34px;
+  }
+  .auth label input {
+    font-size: 16px;
+  }
+}
+@media (max-height: 710px) {
+  .auth-panel .panel {
+    padding-block: 18px 12px;
+  }
+  .auth .brand-mark {
+    width: 30px;
+    margin-bottom: 6px;
+  }
+  .auth > p {
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+  .auth form {
+    gap: 10px;
+  }
+  .auth label div {
+    height: 39px;
+  }
+  .auth .switcher {
+    margin-bottom: 12px;
+  }
+}

@@ -1,15 +1,27 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { App } from './App.tsx';
-import './styles/app.css';
-
-const rootEl = document.getElementById('root');
-if (!rootEl) {
-  throw new Error('Root mount element not found');
+import { createRoot } from "react-dom/client";
+import { Component, type ReactNode } from "react";
+import "./styles/app.css";
+import App from "./App";
+class Recovery extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <main className="min-h-svh grid place-content-center gap-4 px-6 text-center" role="alert">
+        <h1 className="text-xl font-semibold">mantistype couldn’t load this view.</h1>
+        <p>Check your connection and reload the app. Reloading keeps your saved tests intact.</p>
+        <button className="primary mx-auto" onClick={() => window.location.reload()}>
+          Reload mantistype
+        </button>
+      </main>
+    );
+  }
 }
-
-createRoot(rootEl).render(
-  <StrictMode>
+createRoot(document.getElementById("root")!).render(
+  <Recovery>
     <App />
-  </StrictMode>,
+  </Recovery>,
 );

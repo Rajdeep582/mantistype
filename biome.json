@@ -1,46 +1,12 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
-  "files": {
-    "includes": [
-      "**",
-      "!**/dist",
-      "!**/node_modules",
-      "!**/test-results",
-      "!**/playwright-report",
-      "!**/tests/e2e/screenshots"
-    ]
-  },
-  "formatter": {
-    "enabled": true,
-    "indentStyle": "space",
-    "indentWidth": 2,
-    "lineWidth": 100
-  },
-  "javascript": {
-    "formatter": {
-      "quoteStyle": "single",
-      "semicolons": "always",
-      "trailingCommas": "all"
-    }
-  },
+  "files": { "includes": ["src/**", "server/**", "tests/**", "scripts/**", "*.ts"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 110 },
   "linter": {
-    "enabled": true,
     "rules": {
-      "recommended": true,
-      "style": {
-        "noNonNullAssertion": "off"
-      },
-      "suspicious": {
-        "noExplicitAny": "error"
-      },
-      "a11y": {
-        "noStaticElementInteractions": "off",
-        "useKeyWithClickEvents": "off",
-        "useSemanticElements": "off"
-      },
-      "complexity": {
-        "noImportantStyles": "off"
-      }
+      "complexity": { "noImportantStyles": "off" },
+      "style": { "noDescendingSpecificity": "off", "useTemplate": "off", "noNonNullAssertion": "off" },
+      "a11y": { "useButtonType": "off" }
     }
-  }
+  },
+  "css": { "parser": { "tailwindDirectives": true } }
 }

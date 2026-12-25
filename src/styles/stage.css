@@ -1,0 +1,218 @@
+.stream {
+  --line: 1.72em;
+  position: relative;
+  height: calc(3 * var(--line));
+  font-family: var(--typing-font, var(--mono));
+  font-weight: 420;
+  font-size: var(--size);
+  line-height: var(--line);
+  font-variant-ligatures: none;
+  contain: layout style paint;
+  color: var(--dim);
+  user-select: none;
+  cursor: text;
+}
+.belt,
+.measure,
+.caret,
+.belt span {
+  position: absolute;
+  left: 2px;
+  top: 0;
+}
+.measure {
+  visibility: hidden;
+  white-space: pre;
+}
+.track {
+  position: absolute;
+  inset: 0;
+  transition: transform 105ms cubic-bezier(0.21, 0.7, 0.33, 1);
+  width: 100%;
+  will-change: transform;
+}
+.belt span {
+  left: 0;
+  display: block;
+  white-space: pre;
+  min-width: 1ch;
+  height: var(--line);
+}
+.belt .return {
+  opacity: 0.62;
+}
+.belt [data-state="current"] {
+  color: var(--legend);
+}
+.belt [data-state="correct"] {
+  color: var(--ink);
+}
+.belt [data-state="wrong"] {
+  color: var(--error);
+}
+.belt [data-state="wrong"]::after {
+  content: "";
+  position: absolute;
+  bottom: 0.13em;
+  left: 0;
+  width: 1ch;
+  height: 2px;
+  background: currentColor;
+}
+
+[data-mode="Zen"] .stats {
+  display: flex;
+  justify-content: center;
+}
+[data-mode="Zen"] .stats i,
+[data-mode="Zen"] .stats .speed {
+  display: none;
+}
+.caret {
+  top: calc((var(--line) - 1.25em) / 2);
+  left: 1px;
+  width: 0.095em;
+  height: 1.25em;
+  background: var(--caret);
+  border-radius: 2px;
+  will-change: transform;
+  box-shadow: 0 0 9px var(--tint);
+}
+.caret[data-style="Block"] {
+  width: 1ch;
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.caret[data-style="Underline"] {
+  top: calc(var(--line) / 2 + 0.55em);
+  width: 1ch;
+  height: 0.11em;
+}
+body:not(.typing) .caret {
+  animation: blink 1.2s ease infinite;
+}
+@keyframes blink {
+  0%,
+  30%,
+  100% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.38;
+  }
+}
+.keyboard {
+  width: 100%;
+  overflow: visible;
+  display: block;
+  transition: opacity 0.28s;
+  user-select: none;
+}
+.keyboard.conceal {
+  opacity: 0;
+}
+.cap {
+  color: var(--legend);
+  transition: transform 40ms ease-out;
+}
+.face {
+  fill: color-mix(in srgb, var(--key) 52%, transparent);
+  stroke: color-mix(in srgb, var(--ink) 11%, transparent);
+  stroke-width: 1.15;
+}
+.contrast .face {
+  stroke: var(--border);
+}
+.cap .led {
+  fill: var(--dim);
+  opacity: 0.36;
+}
+.cap.locked .led {
+  fill: var(--accent);
+  opacity: 1;
+}
+.cap.locked {
+  color: var(--accent);
+}
+.cap text {
+  fill: currentColor;
+  font: 490 17.5px var(--mono);
+  text-anchor: middle;
+}
+.cap .symbol {
+  font-size: 15px;
+}
+.cap .modifier {
+  font:
+    500 15px Inter,
+    sans-serif;
+}
+.glyph {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ridge {
+  fill: currentColor;
+  opacity: 0.7;
+}
+.cap.target {
+  color: var(--on);
+}
+.cap.target .face {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.cap.target text {
+  stroke: currentColor;
+  stroke-width: 0.35;
+}
+.cap.down {
+  transform: translateY(1px) scale(0.975);
+  transition: none;
+  color: var(--on);
+}
+.cap.down .face {
+  fill: var(--pressed);
+  stroke: var(--pressed);
+}
+.cap.miss .face {
+  fill: var(--error);
+  stroke: var(--error);
+}
+.finger,
+.outline {
+  pointer-events: none;
+}
+.finger {
+  fill: var(--finger, var(--accent));
+  transition: transform 40ms cubic-bezier(0.2, 0.8, 0.25, 1);
+  transform-origin: 0 0;
+  opacity: 0.23;
+}
+.finger.zoned {
+  opacity: 0.52;
+}
+.finger.active {
+  fill: var(--on);
+  opacity: 0.28;
+}
+.finger[data-at="KeyF"],
+.finger[data-at="KeyJ"] {
+  opacity: 0.14;
+}
+.outline {
+  fill: var(--tint);
+  stroke: var(--accent);
+  stroke-width: 1.25;
+  opacity: 0.4;
+}
+.heat [data-code]:hover .face,
+.heat .selected .face {
+  stroke: var(--accent);
+  stroke-width: 2.2;
+}
+.heat [data-code] {
+  cursor: pointer;
+}

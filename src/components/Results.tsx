@@ -1,0 +1,394 @@
+import { timeline } from "../engine/metrics";
+import { recent } from "../history/db";
+import { label, summarize } from "../history/stats";
+import { useMemo, useEffect, useLayoutEffect, useState, useRef } from "react";
+import {
+  ArrowRight,
+  AudioLines,
+  ChartNoAxesColumn,
+  ChevronDown,
+  ChevronRight,
+  Keyboard as KeyboardIcon,
+} from "lucide-react";
+import { Keyboard } from "../view/keyboard";
+import { weak, type Result, type Stat } from "../history/analyze";
+import type { Settings } from "../settings";
+import { systemMap } from "../engine/layout";
+function Chart({ r, previous }: { r: Result; previous: Result[] }) {
+  const { samples, raw } = useMemo(() => {
+    // For older runs without deletions, raw minus errors recovers exact net counts.
+    const missing = r.buckets.some((b) => b.net === undefined);
+    const raw = missing && r.backspaces > 0;
+    const data = missing && !raw ? r.buckets.map((b) => ({ ...b, net: b.raw - b.errors })) : r.buckets;
+    return { samples: timeline(data, r.elapsed), raw };
+  }, [r]);
+  const [cursor, inspect] = useState<number | null>(null);
+  const baseline = previous.length
+    ? previous.reduce((sum, row) => sum + (raw ? row.raw : row.wpm), 0) / previous.length
+    : null;
+  if (samples.length < 2 || r.elapsed <= 0)
+    return (
+      <div className="legend short-test">
+        <span>Test too short to chart speed changes</span>
+        <span>
+          {r.errors} {r.errors === 1 ? "error" : "errors"} · {r.backspaces}{" "}
+          {r.backspaces === 1 ? "correction" : "corrections"}
+        </span>
+      </div>
+    );
+  const max = samples.reduce((m, b) => Math.max(m, b.wpm), baseline ?? 0);
+  const step = Math.max(5, Math.ceil((max * 1.06) / 20) * 5);
+  const x = (t: number) => (t / r.elapsed) * 100;
+  const y = (speed: number) => 100 - (speed / (step * 4)) * 100;
+  const points = samples.map((b) => x(b.end) * 10 + "," + y(b.wpm) * 2);
+  const last = samples.at(-1)!;
+  const active = cursor === null ? null : samples[cursor];
+  const info = (b: typeof last) =>
+    (b.end / 1000).toFixed(1) +
+    "s · " +
+    b.wpm.toFixed(1) +
+    " WPM · " +
+    b.errors +
+    (b.errors === 1 ? " error" : " errors");
+  const pace = raw ? "Raw WPM" : "WPM";
+  return (
+    <section className="chart" aria-label="Speed over time">
+      <div className="legend">
+        <span>
+          <i />
+          {pace} · running average
+        </span>
+        {baseline !== null && (
+          <span title={previous.map((row) => Math.round(raw ? row.raw : row.wpm) + " WPM").join(" · ")}>
+            <i />
+            {previous.length === 1 ? "Previous test" : "Last " + previous.length + " average"} ·{" "}
+            {Math.round(baseline)}
+          </span>
+        )}
+        <span>
+          <i />
+          {r.errors} {r.errors === 1 ? "error" : "errors"} · {r.backspaces}{" "}
+          {r.backspaces === 1 ? "correction" : "corrections"}
+        </span>
+      </div>
+      <div className="plot">
+        {[0, 1, 2, 3, 4].map((k) => (
+          <div key={k} className="grid-line" style={{ bottom: k * 25 + "%" }}>
+            <span>{step * k}</span>
+          </div>
+        ))}
+        {[0, 1, 2, 3, 4].map((k) => (
+          <span key={k} className="time-label" style={{ left: k * 25 + "%" }}>
+            {Number(((r.elapsed * k) / 4000).toFixed(r.elapsed < 400 ? 3 : r.elapsed < 4000 ? 2 : 1))}s
+          </span>
+        ))}
+        <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="fade" x1="0" x2="0" y1="0" y2="1">
+              <stop stopColor="var(--accent)" stopOpacity=".24" />
+              <stop offset="1" stopColor="var(--accent)" stopOpacity=".015" />
+            </linearGradient>
+          </defs>
+          {baseline !== null && (
+            <path
+              d={"M0 " + y(baseline) * 2 + "H1000"}
+              stroke="var(--dim)"
+              strokeDasharray="5 5"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+          {points.length > 1 && (
+            <>
+              <polygon
+                points={points.join(" ") + " 1000,200 " + x(samples[0]!.end) * 10 + ",200"}
+                fill="url(#fade)"
+              />
+              <polyline
+                points={points.join(" ")}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            </>
+          )}
+        </svg>
+        {samples.map((b, i) =>
+          b.errors > 0 || i === samples.length - 1 || samples.length < 16 ? (
+            <i
+              key={i}
+              className={b.errors ? "mistake" : ""}
+              style={{ left: x(b.end) + "%", top: y(b.wpm) + "%" }}
+            />
+          ) : null,
+        )}
+        {active && (
+          <>
+            <div className="guide-line" style={{ left: x(active.end) + "%" }}>
+              <i style={{ top: y(active.wpm) + "%" }} />
+            </div>
+            <output style={{ left: "clamp(104px, " + x(active.end) + "%, 100% - 104px)" }}>
+              {info(active)}
+            </output>
+          </>
+        )}
+        <input
+          type="range"
+          aria-label={"Inspect " + pace + " over time"}
+          min={0}
+          max={samples.length - 1}
+          value={cursor ?? samples.length - 1}
+          aria-valuetext={info(active ?? last)}
+          onFocus={() => inspect(cursor ?? samples.length - 1)}
+          onBlur={() => inspect(null)}
+          onPointerLeave={() => inspect(null)}
+          onPointerMove={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            const at = ((e.clientX - box.left) / box.width) * r.elapsed;
+            inspect(
+              samples.reduce(
+                (best, b, i) => (Math.abs(b.end - at) < Math.abs(samples[best]!.end - at) ? i : best),
+                0,
+              ),
+            );
+          }}
+          onChange={(e) => inspect(Number(e.target.value))}
+        />
+      </div>
+      {raw && <small>Raw speed is shown because this session predates correction timing.</small>}
+    </section>
+  );
+}
+const measures = ["Errors", "Latency", "Dwell"] as const;
+type Measure = (typeof measures)[number];
+function value(stat: Stat, m: Measure) {
+  if (m === "Errors") return stat.errors;
+  if (m === "Latency") return stat.intervals ? Math.round(stat.latency / stat.intervals) : null;
+  return stat.releases ? Math.round(stat.dwell / stat.releases) : null;
+}
+function display(c: string) {
+  return c === " " ? "Space" : c === "\n" ? "Enter" : c;
+}
+function Heat({ r, s }: { r: Result; s: Settings }) {
+  const board = useRef<SVGSVGElement>(null);
+  const [measure, set] = useState<Measure>("Errors");
+  const [key, select] = useState("");
+  const [pair, choose] = useState("");
+  useLayoutEffect(() => {
+    const host = board.current!;
+    const signals = new AbortController();
+    function render(os?: Map<string, string>) {
+      if (signals.signal.aborted) return;
+      const keyboard = new Keyboard(host, s, os, true);
+      // Shifted and unshifted symbols belong to the same physical key.
+      const scores = new Map<string, Stat>();
+      for (const stat of r.stats) {
+        if (pair ? stat.name !== pair : Array.from(stat.name).length !== 1) continue;
+        const used = new Set<string>();
+        for (const c of stat.name) {
+          const code = keyboard.model.chars.get(c)?.code;
+          if (!code || used.has(code)) continue;
+          used.add(code);
+          const row = scores.get(code);
+          if (!row) {
+            scores.set(code, { ...stat, name: display(stat.name) });
+            continue;
+          }
+          row.name += " / " + display(stat.name);
+          row.hits += stat.hits;
+          row.errors += stat.errors;
+          row.intervals += stat.intervals;
+          row.releases += stat.releases;
+          row.dwell += stat.dwell;
+          row.latency += stat.latency;
+        }
+      }
+      const max = Math.max(1, ...Array.from(scores.values(), (st) => value(st, measure) ?? 0));
+      for (const [code, cap] of keyboard.caps) {
+        const entry = scores.get(code);
+        if (!entry) continue;
+        const amount = value(entry, measure);
+        const label =
+          entry.name +
+          " · " +
+          (amount === null
+            ? "No samples"
+            : amount + (measure === "Errors" ? (amount === 1 ? " error" : " errors") : " ms")) +
+          " · " +
+          entry.hits +
+          (entry.hits === 1 ? " attempt" : " attempts");
+        const face = cap.querySelector<SVGElement>(".face")!;
+        const color = measure === "Errors" ? "var(--error)" : "var(--accent)";
+        face.style.fill =
+          "color-mix(in srgb," +
+          color +
+          " " +
+          (amount === null ? 0 : 6 + (amount / max) * 39) +
+          "%,var(--key))";
+        if (pair) cap.classList.add("selected");
+        cap.setAttribute("tabindex", "0");
+        cap.setAttribute("role", "button");
+        cap.setAttribute("aria-label", label);
+        const show = () => select(label);
+        cap.addEventListener("pointerenter", show, { signal: signals.signal });
+        cap.addEventListener("focus", show, { signal: signals.signal });
+        cap.addEventListener("click", show, { signal: signals.signal });
+        cap.addEventListener(
+          "keydown",
+          (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              show();
+            }
+          },
+          { signal: signals.signal },
+        );
+      }
+    }
+    if (s.layout === "Auto") systemMap().then(render);
+    else render();
+    return () => signals.abort();
+  }, [r, s, measure, pair]);
+  const keys = weak(r.stats, 1);
+  const pairs = r.stats
+    .filter((st) => st.name.length === 2 && st.intervals)
+    .sort((a, b) => b.latency / b.intervals - a.latency / a.intervals)
+    .slice(0, 3);
+  return (
+    <>
+      <div className="heat-tools flex items-center justify-between">
+        <span>{key || "Key heatmap"}</span>
+        <div>
+          {measures.map((m) => (
+            <button
+              key={m}
+              aria-pressed={measure === m}
+              onClick={() => {
+                set(m);
+                select("");
+              }}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+      </div>
+      <svg ref={board} className="keyboard" aria-label="Session heatmap" />
+      <div className="weak flex justify-between">
+        <span>
+          Focus keys <b>{keys.join("  ·  ") || "—"}</b>
+        </span>
+        <span>
+          {pairs.length ? "Slow pairs" : "No timed pairs yet"}{" "}
+          {pairs.map((p) => (
+            <button
+              key={p.name}
+              aria-pressed={pair === p.name}
+              onClick={() => {
+                choose(pair === p.name ? "" : p.name);
+                select("");
+              }}
+            >
+              {p.name} {value(p, "Latency")}ms
+            </button>
+          ))}
+        </span>
+      </div>
+    </>
+  );
+}
+export default function Results({
+  r,
+  s,
+  restart,
+  drill,
+  stats,
+  signedIn,
+}: {
+  r: Result;
+  s: Settings;
+  restart: () => void;
+  drill: () => void;
+  stats: () => void;
+  signedIn: boolean;
+}) {
+  const [previous, compare] = useState<Result[]>([]);
+  const [heat, expand] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (!signedIn) {
+      compare([]);
+      return;
+    }
+    recent(r).then((rows) => {
+      if (active) compare(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, [r, signedIn]);
+  const diff = Math.round((r.wpm - summarize(previous).avg) * 10) / 10;
+  return (
+    <main className="results">
+      <div className="result-head">
+        <h1>
+          {label(r)} <span>· Session complete</span>
+        </h1>
+        <button onClick={stats}>
+          <ChartNoAxesColumn size={17} />{" "}
+          {signedIn ? "View stats" : s.saveHistory ? "Sign in to save" : "View stats"}{" "}
+          <ChevronRight size={14} />
+        </button>
+      </div>
+      <dl>
+        <div className="headline">
+          <dt>WPM</dt>
+          <dd title={r.wpm.toFixed(2)}>{Math.round(r.wpm)}</dd>
+        </div>
+        <div>
+          <dt>Raw WPM</dt>
+          <dd>{Math.round(r.raw)}</dd>
+        </div>
+        <div>
+          <dt>Accuracy</dt>
+          <dd>{Math.round(r.accuracy)}%</dd>
+        </div>
+        <div>
+          <dt>Consistency</dt>
+          <dd>{Math.round(r.consistency)}%</dd>
+        </div>
+        <div>
+          <dt>Time</dt>
+          <dd>{(r.elapsed / 1000).toFixed(1)}s</dd>
+        </div>
+      </dl>
+      <Chart r={r} previous={previous} />
+      <div className="review-line">
+        <button onClick={() => expand(!heat)} aria-expanded={heat} aria-label="Key heatmap">
+          <KeyboardIcon size={18} />
+          Key heatmap <ChevronDown size={15} />
+        </button>
+        {previous.length > 0 && (
+          <span className="comparison">
+            <b>
+              {diff > 0 ? "+" : ""}
+              {diff} WPM
+            </b>{" "}
+            vs {previous.length === 1 ? "last test" : "last " + previous.length + " average"}{" "}
+            <span>{previous.map((row) => Math.round(row.wpm)).join(" · ")}</span>
+          </span>
+        )}
+      </div>
+      {heat && <Heat r={r} s={s} />}
+      <div className="actions flex justify-center gap-3">
+        <button className="secondary" onClick={drill}>
+          <AudioLines size={17} /> Practice weak keys
+        </button>
+        <button className="primary" onClick={restart}>
+          Next test <ArrowRight size={17} />
+        </button>
+      </div>
+    </main>
+  );
+}

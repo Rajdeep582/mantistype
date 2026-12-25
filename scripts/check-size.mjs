@@ -1,0 +1,10 @@
+import { readFile } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
+import assert from "node:assert/strict";
+const index = await readFile("dist/index.html", "utf8");
+const paths = [...index.matchAll(/(?:src|href)="(\/assets\/[^"]+\.js)"/g)].map((m) => m[1]);
+assert.ok(paths.length);
+const sizes = await Promise.all(paths.map(async (f) => gzipSync(await readFile("dist" + f)).length));
+const total = sizes.reduce((a, b) => a + b, 0);
+console.log("Initial compressed JavaScript", total, "bytes");
+assert.ok(total < 120000, "Initial JavaScript budget exceeded");

@@ -1,65 +1,23 @@
 <!doctype html>
-<html lang="en" data-theme="obsidian" data-contrast="normal" data-finger-palette="zone">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0c0f12" />
-    <meta name="color-scheme" content="dark light" />
-    <meta
-      name="description"
-      content="Keyflow — Ultra-minimalist, desktop-grade typing studio with sub-millisecond input engine, live mini-keyboard, abstract hand gesture guide, and procedural mechanical switch audio."
-    />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Keyflow</title>
-    <script>
-      (() => {
-        try {
-          const raw = localStorage.getItem('keyflow:settings:v1');
-          const allowed = [
-            'obsidian',
-            'paper',
-            'graphite',
-            'matcha',
-            'nordic-mist',
-            'amber-terminal',
-          ];
-          const bgMap = {
-            obsidian: '#0c0f12',
-            paper: '#f5f4ef',
-            graphite: '#181a1e',
-            matcha: '#eef2eb',
-            'nordic-mist': '#121820',
-            'amber-terminal': '#110f0c',
-          };
-          let theme = 'obsidian';
-          let contrast = 'normal';
-          let fingerPalette = 'zone';
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === 'object') {
-              if (typeof parsed.theme === 'string' && allowed.indexOf(parsed.theme) !== -1) {
-                theme = parsed.theme;
-              }
-              if (parsed.highContrast === true) contrast = 'high';
-              if (parsed.fingerPalette === 'mono' || parsed.fingerPalette === 'zone') {
-                fingerPalette = parsed.fingerPalette;
-              }
-            }
-          }
-          const root = document.documentElement;
-          root.dataset.theme = theme;
-          root.dataset.contrast = contrast;
-          root.dataset.fingerPalette = fingerPalette;
-          const meta = document.querySelector('meta[name="theme-color"]');
-          if (meta && bgMap[theme]) meta.setAttribute('content', bgMap[theme]);
-        } catch {
-          /* ignore storage failures */
-        }
-      })();
-    </script>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<html lang="en" data-theme="Obsidian">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#111114"/>
+<meta name="description" content="Test your typing speed with mantistype. Practice weak keys, follow live finger guidance and track accuracy offline."/>
+<meta name="application-name" content="mantistype"/>
+<meta property="og:title" content="mantistype · Typing practice"/>
+<meta property="og:description" content="Test your speed and accuracy. Practice with live keyboard guidance and personalized drills."/>
+<meta property="og:type" content="website"/>
+<link rel="apple-touch-icon" href="/icon-192.png"/>
+<link rel="icon" href="/mark.svg" type="image/svg+xml"/>
+<title>mantistype · Typing practice</title>
+<script>try{
+let t=JSON.parse(localStorage.getItem("keyflow.settings")||"{}").theme;
+if(["Obsidian","Paper","Graphite","Matcha","Nordic Mist","Amber Terminal"].includes(t)) document.documentElement.dataset.theme=t;
+}catch{}</script>
+<link rel="preload" as="font" type="font/woff2" href="/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2" crossorigin/>
+<link rel="preload" as="font" type="font/woff2" href="/node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2" crossorigin/>
+</head>
+<body><noscript>Enable JavaScript to practice typing with mantistype.</noscript><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
 </html>

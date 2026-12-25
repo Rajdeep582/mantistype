@@ -1,28 +1,23 @@
-import { defineConfig, devices } from '@playwright/test';
-
+import { defineConfig } from "@playwright/test";
 export default defineConfig({
-  testDir: './tests/e2e',
-  fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: 0,
-  workers: 1,
-  reporter: [['list']],
-  use: {
-    baseURL: 'http://127.0.0.1:4173',
-    trace: 'retain-on-failure',
-    screenshot: 'only-on-failure',
-    channel: 'chrome',
-  },
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'], channel: 'chrome' },
-    },
-  ],
+  testDir: "tests/e2e",
+  use: { baseURL: "http://127.0.0.1:4175", viewport: { width: 1440, height: 900 } },
+  projects: ["chromium", "firefox", "webkit"].map((browserName) => ({
+    name: browserName,
+    use: { browserName: browserName as "chromium" | "firefox" | "webkit" },
+  })),
   webServer: {
-    command: 'npx.cmd vite preview --host 127.0.0.1 --port 4173 --strictPort',
-    url: 'http://127.0.0.1:4173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 30_000,
+    command: "node scripts/test-server.ts",
+    port: 4175,
+    timeout: 300000,
+    reuseExistingServer: false,
   },
+  workers: 2,
+  reporter: process.env.QA_DIR
+    ? [
+        ["list"],
+        ["json", { outputFile: process.env.QA_DIR + "/browser.json" }],
+        ["html", { outputFolder: process.env.QA_DIR + "/browser", open: "never" }],
+      ]
+    : "list",
 });
