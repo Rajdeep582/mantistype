@@ -167,12 +167,83 @@ it("invalid and out-of-range preferences do not pass validation", () => {
   ])
     expect(schema.safeParse({ ...defaults, ...patch }).success).toBe(false);
 });
-it("does not split a target word in two when a wrong character was a space", () => {
+it("undoes an early Space in one Backspace and preserves the typed prefix", () => {
   const s = new Session("water wheel");
-  for (const key of "wa er") s.type(key, "", s.index);
+  for (const key of "wa ") s.type(key, "", s.index);
+  expect(s.index).toBe(6);
+  expect(s.next).toBe("w");
+  s.erase(false, 15);
+  expect(s.buffer.join("")).toBe("wa");
+  expect(s.wordsCompleted).toBe(0);
+  expect(s.correct).toBe(2);
+  s.type(" ", "Space", 20);
   s.erase(true, 25);
   expect(s.buffer.join("")).toBe("");
   expect(s.correct).toBe(0);
+});
+it("skips after mistakes without inventing strokes, speed or credit for omitted letters", () => {
+  const target = "garden tree";
+  const s = new Session(target);
+  for (const key of "gxx tree") s.type(key, key, s.strokes.length * 100);
+  expect(s.finished).toBe(true);
+  expect(s.strokes.map((stroke) => stroke.position)).toEqual([0, 1, 2, 3, 7, 8, 9, 10]);
+  expect(s.wordsCompleted).toBe(1);
+  expect(s.liveWpm(1000)).toBe(60);
+  expect(metrics(s.strokes, s.correct, 1000)).toMatchObject({ wpm: 60, raw: 96, errors: 3, accuracy: 62.5 });
+});
+it("skips whole words including the final word and remembers them for adaptive practice", () => {
+  const target = "quick brown fox";
+  const s = new Session(target);
+  for (const key of "   ") s.type(key, "Space", s.strokes.length * 200);
+  expect(s.finished).toBe(true);
+  expect(s.index).toBe(target.length);
+  const summary = analyze({
+    target,
+    strokes: s.strokes,
+    correct: s.correct,
+    elapsed: 1000,
+    mode: "Words",
+    detail: "10",
+    backspaces: 0,
+  });
+  expect(summary).toMatchObject({ accuracy: 0, wpm: 0, raw: 36, errors: 3 });
+  expect(summary.recall?.filter((item) => !item.text.includes(" "))).toEqual(
+    ["brown", "fox", "quick"].map((text) => ({ text, attempts: 1, misses: 1 })),
+  );
+  expect(result.safeParse(summary).success).toBe(true);
+});
+it("handles adjacent skips, ordinary spaces, indentation and word deletion", () => {
+  const s = new Session("one two three!\n  four five");
+  for (const key of "one   ") s.type(key, "", s.strokes.length);
+  expect(s.next).toBe("f");
+  s.erase(true);
+  expect(s.next).toBe("t");
+  expect(s.index).toBe(8);
+  s.erase(false);
+  expect(s.buffer.join("")).toBe("one ");
+  for (const key of "two three!\n  four five") s.type(key, "", s.strokes.length);
+  expect(s.correct).toBe(s.target.length);
+  expect(s.finished).toBe(true);
+});
+it("skips into fresh timed text and stops exactly at the deadline", () => {
+  const s = new Session("orange", 1000, false, false, () => "apple pear");
+  s.type(" ", "Space", 50);
+  expect(s.next).toBe("a");
+  expect(s.wordsCompleted).toBe(1);
+  s.type(" ", "Space", 1049);
+  expect(s.next).toBe("p");
+  s.type(" ", "Space", 1050);
+  expect(s.next).toBe("p");
+  expect(s.finished).toBe(true);
+  expect(s.strokes).toHaveLength(2);
+});
+it("does not bypass strict correction or Zen with Space", () => {
+  for (const s of [new Session("a b", 0, false, true), new Session("a b", 0, true)]) {
+    expect(s.type(" ", "Space", 0)).toBe(true);
+    expect(s.index).toBe(0);
+    for (const key of "a b") s.type(key, "", 200);
+    expect(s.correct).toBe(3);
+  }
 });
 it("uses OS keyboard labels and falls back when access is denied or unavailable", async () => {
   const map = new Map([["KeyQ", "a"]]);

@@ -47,6 +47,40 @@ test("real browser key events for punctuation, digits, letters and Enter score c
   await p.keyboard.type("End");
   await expect(p.locator(".results dd").nth(2)).toHaveText("100%");
 });
+test("early Space skips to the next key, Backspace restores the prefix, and repeats do not skip twice", async ({
+  page: p,
+}) => {
+  await custom(p, "garden tree leaf");
+  await p.keyboard.type("gxx");
+  await p.keyboard.down("Space");
+  await p.keyboard.down("Space");
+  await p.keyboard.up("Space");
+  await expect(p.locator("[data-code=KeyT] .cap")).toHaveClass(/target/);
+  await expect(p.locator("[data-state=wrong]")).toHaveCount(2);
+  await expect(p.locator("[data-state=skipped]")).toHaveCount(3);
+  await expect(p.locator("[data-state=current]")).toHaveCount(4);
+  await p.keyboard.press("Backspace");
+  await expect(p.locator("[data-code=KeyD] .cap")).toHaveClass(/target/);
+  await expect(p.locator("[data-state=skipped]")).toHaveCount(0);
+  await p.keyboard.press("Space");
+  await p.keyboard.type("tree leaf");
+  await expect(p.locator(".results")).toContainText("4 errors");
+  await expect(p.locator(".results dd").nth(2)).toHaveText("71%");
+});
+test("mobile Space skips even an untouched word and can finish a passage", async ({ page: p }) => {
+  await custom(p, "👩‍💻a  tree leaf");
+  await p.locator(".field textarea").evaluate((el) => {
+    el.dispatchEvent(
+      new InputEvent("beforeinput", { inputType: "insertText", data: " ", bubbles: true, cancelable: true }),
+    );
+  });
+  await expect(p.locator("[data-code=KeyT] .cap")).toHaveClass(/target/);
+  await expect(p.locator("[data-state=skipped]")).toHaveCount(2);
+  await p.keyboard.type("tree ");
+  await p.keyboard.press("Space");
+  await expect(p.locator(".results")).toContainText("2 errors");
+  await expect(p.locator(".results dd").nth(2)).toHaveText("71%");
+});
 test("Ctrl Backspace preserves the previous word across an incorrectly typed space", async ({ page: p }) => {
   await custom(p, "green leaf tree");
   await p.keyboard.type("greenxleaf");

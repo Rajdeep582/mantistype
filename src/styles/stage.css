@@ -50,14 +50,15 @@
 .belt [data-state="wrong"] {
   color: var(--error);
 }
-.belt [data-state="wrong"]::after {
+.belt [data-state="wrong"]::after,
+.belt [data-state="skipped"]::after {
   content: "";
   position: absolute;
   bottom: 0.13em;
   left: 0;
   width: 1ch;
   height: 2px;
-  background: currentColor;
+  background: var(--error);
 }
 
 [data-mode="Zen"] .stats {

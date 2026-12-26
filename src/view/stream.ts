@@ -196,14 +196,12 @@ export class Stream {
     const paint = (lo: number, hi: number) => {
       for (let j = Math.max(lo, this.first); j < hi && j < this.end; j++) {
         const el = this.nodes.get(j)!;
-        const state =
-          j < i
-            ? s.target[j] === s.buffer[j]
-              ? "correct"
-              : "wrong"
-            : j >= this.wordStart && j < this.wordEnd
-              ? "current"
-              : "";
+        let state = "";
+        if (j < i) {
+          const input = s.buffer[j]!;
+          if (typeof input === "string") state = s.target[j] === input ? "correct" : "wrong";
+          else if (j < input.skippedTo!) state = "skipped";
+        } else if (j >= this.wordStart && j < this.wordEnd) state = "current";
         if (el.dataset.state !== state) el.dataset.state = state;
       }
     };

@@ -4,6 +4,8 @@ export interface Stroke {
   up?: number;
   wrong: boolean;
   position: number;
+  /** Exclusive end of an unfinished word skipped with Space. */
+  skippedTo?: number;
   interrupted?: boolean;
   erasedAt?: number;
 }

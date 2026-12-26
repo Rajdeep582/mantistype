@@ -8,7 +8,8 @@ export function split(text: string) {
 }
 export class Session {
   target: string[];
-  buffer: string[] = [];
+  // All cells skipped by one Space share its stroke, so Backspace can undo the jump.
+  buffer: (string | Stroke)[] = [];
   strokes: Stroke[] = [];
   held = new Map<string, Stroke>();
   // A timestamp for each correct character still in the passage, in active time.
@@ -73,6 +74,22 @@ export class Session {
       this.held.delete(code);
     }
   }
+  private refill() {
+    if (this.nextBatch && this.index >= this.target.length - this.bufferAhead) {
+      this.target.push(" ", ...split(this.nextBatch()));
+    }
+  }
+  private skipWord(stroke: Stroke) {
+    while (this.next && !/\s/.test(this.next)) this.buffer.push(stroke);
+    stroke.skippedTo = this.index;
+    // A timed passage can end right on the skipped word. Generate its separator first.
+    this.refill();
+    while (this.next && /\s/.test(this.next)) {
+      if (this.next === " ") this.wordsCompleted++;
+      this.buffer.push(stroke);
+    }
+    this.interrupted = true;
+  }
   type(actual: string, code: string, now: number) {
     if (this.finished || this.pauseTime !== null) return false;
     this.start ??= now;
@@ -89,11 +106,13 @@ export class Session {
     if (code) this.held.set(code, stroke);
     if (wrong) this.errors++;
     if (!wrong || !(this.strict || this.zen)) {
-      if (!wrong) this.retained.push(stroke);
-      if (expected === " ") this.wordsCompleted++;
-      this.buffer.push(actual);
-      if (this.nextBatch && this.index >= this.target.length - this.bufferAhead) {
-        this.target.push(" ", ...split(this.nextBatch()));
+      if (wrong && actual === " " && !/\s/.test(expected)) {
+        this.skipWord(stroke);
+      } else {
+        if (!wrong) this.retained.push(stroke);
+        if (expected === " ") this.wordsCompleted++;
+        this.buffer.push(actual);
+        this.refill();
       }
       if (!this.next) this.finished = true;
     }
@@ -114,7 +133,9 @@ export class Session {
       if (this.target[this.index] === " ") this.wordsCompleted--;
     };
     if (!word) {
-      remove();
+      const last = this.buffer[this.index - 1]!;
+      if (typeof last === "string") remove();
+      else while (this.index > last.position) remove();
       return;
     }
     // Word positions follow the displayed text, even after a missed or extra space.

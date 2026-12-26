@@ -7,8 +7,11 @@ export function wordStats(target: string, strokes: Stroke[]) {
   const missed = new Set<number>();
   let end = 0;
   for (const stroke of strokes) {
-    if (stroke.wrong) missed.add(stroke.position);
-    end = Math.max(end, stroke.position + 1);
+    const until = stroke.skippedTo ?? stroke.position + 1;
+    if (stroke.wrong) {
+      for (let i = stroke.position; i < until; i++) missed.add(i);
+    }
+    end = Math.max(end, until);
   }
   const counts = new Map<string, Recall>();
   const record = (text: string, wrong: boolean) => {

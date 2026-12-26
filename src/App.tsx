@@ -463,7 +463,9 @@ function App() {
                 <span className="sr-only" id="typing-instructions">
                   {s.mode === "Zen"
                     ? "Match each character. Complete at least one word, then press Control and Enter to finish."
-                    : "Type the displayed passage. Use Backspace to correct a character and Control and Backspace to correct a word. Press Escape for commands."}
+                    : "Type the displayed passage. " +
+                      (s.strict ? "" : "Press Space to skip an unfinished word. Backspace undoes a skip. ") +
+                      "Use Backspace to correct a character and Control and Backspace to correct a word. Press Escape for commands."}
                 </span>
                 <span className="resume">Click or press a key to resume</span>
               </div>
