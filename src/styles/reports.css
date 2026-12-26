@@ -562,3 +562,38 @@
     height: clamp(98px, calc(100vh - 426px), 158px);
   }
 }
+
+.results .review-line {
+  gap: 10px 20px;
+}
+.stroke-review {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 18px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--dim);
+  margin-block: 10px;
+}
+.stroke-review b {
+  font: 500 14px var(--mono);
+  overflow-wrap: anywhere;
+  color: var(--legend);
+}
+.results .review-line button:hover,
+.goal-line [data-met="true"] {
+  color: var(--accent);
+}
+.results .failure {
+  color: var(--error);
+  margin-top: 8px;
+}
+.goal-line {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  color: var(--dim);
+  font-size: 13px;
+  margin-block: 10px;
+}

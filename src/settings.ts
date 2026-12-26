@@ -1,5 +1,23 @@
 import * as z from "zod/mini";
-export const modes = ["Time", "Words", "Quotes", "Adaptive", "Code", "Zen", "Custom"] as const;
+export const modes = ["Time", "Words", "Quotes", "Adaptive", "Code", "Zen", "Drills", "Custom"] as const;
+export const difficulties = ["Normal", "Expert", "Master"] as const;
+export const drills = ["Home row", "Top row", "Bottom row", "Digits", "Symbols", "Shift"] as const;
+export const capitals = ["Natural", "Title case", "Mixed case"] as const;
+export const speedUnits = ["WPM", "Raw WPM", "CPM", "Accuracy"] as const;
+export const accents = ["Theme default", "Iris", "Mint", "Sky", "Peach", "Rose"] as const;
+export const spacing = [0, 0.5, 1, 1.5, 2, 2.5, 3] as const;
+export const lineHeights = ["Compact", "Standard", "Relaxed"] as const;
+export const feedback = ["Letters", "Underline", "Word"] as const;
+export const limits = {
+  duration: [5, 3600],
+  count: [5, 1000],
+  pace: [0, 350],
+  accuracyGoal: [0, 100],
+  consistencyGoal: [0, 100],
+} as const;
+function bounded([min, max]: readonly [number, number]) {
+  return z.int().check(z.minimum(min), z.maximum(max));
+}
 export const themes = ["Obsidian", "Paper", "Graphite", "Matcha", "Nordic Mist", "Amber Terminal"] as const;
 export const layouts = ["QWERTY", "Auto", "Colemak", "Colemak-DH", "Dvorak", "AZERTY", "QWERTZ"] as const;
 export const switches = ["Thock", "Tactile", "Clicky", "Silent Cream", "Typewriter"] as const;
@@ -19,8 +37,25 @@ export const schema = z.object({
   displayName: z._default(z.string().check(z.maxLength(32)), ""),
   goal: z._default(z.int().check(z.minimum(0), z.maximum(500)), 0),
   theme: z.enum(themes),
-  duration: z.literal(durations),
-  count: z.literal(counts),
+  duration: bounded(limits.duration),
+  count: bounded(limits.count),
+  difficulty: z._default(z.enum(difficulties), "Normal"),
+  drill: z._default(z.enum(drills), "Home row"),
+  capitals: z._default(z.enum(capitals), "Natural"),
+  symbols: z._default(z.boolean(), false),
+  pace: z._default(bounded(limits.pace), 0),
+  accuracyGoal: z._default(bounded(limits.accuracyGoal), 0),
+  consistencyGoal: z._default(bounded(limits.consistencyGoal), 0),
+  speedUnit: z._default(z.enum(speedUnits), "WPM"),
+  accent: z._default(z.enum(accents), "Theme default"),
+  spacing: z._default(z.literal(spacing), 0),
+  lineHeight: z._default(z.enum(lineHeights), "Standard"),
+  feedback: z._default(z.enum(feedback), "Letters"),
+  blink: z._default(z.boolean(), true),
+  reduceMotion: z._default(z.boolean(), false),
+  blindKeys: z._default(z.boolean(), false),
+  focusWord: z._default(z.boolean(), false),
+  lockWord: z._default(z.boolean(), false),
   punctuation: z.boolean(),
   numbers: z.boolean(),
   length: z.enum(lengths),
@@ -53,11 +88,10 @@ export const schema = z.object({
 export type Settings = z.infer<typeof schema>;
 export type Mode = Settings["mode"];
 export function plainDrill(p: Settings) {
-  return (
-    !p.punctuation && (p.mode === "Time" || p.mode === "Words" || p.mode === "Adaptive" || p.mode === "Zen")
-  );
+  return !p.punctuation && p.capitals === "Natural" && wordModes.includes(p.mode);
 }
-export const defaults: Settings = {
+export const wordModes: Mode[] = ["Time", "Words", "Adaptive", "Zen"];
+export const defaults: Settings = schema.parse({
   mode: "Time",
   displayName: "",
   goal: 0,
@@ -89,7 +123,7 @@ export const defaults: Settings = {
   volume: 0.45,
   errorSound: true,
   dictionary: "English",
-};
+});
 // Keep the original storage key so existing installations retain their preferences.
 const key = "keyflow.settings";
 export function loadSettings(): Settings {
@@ -106,6 +140,14 @@ export function saveSettings(s: Settings) {
   root.style.setProperty("--size", s.size + "px");
   root.style.setProperty("--typing-font", '"' + s.font + '", monospace');
   root.dataset.theme = s.theme;
+  root.dataset.accent = s.accent;
+  root.dataset.line = s.lineHeight;
+  root.style.setProperty("--tracking", s.spacing + "px");
+  root.classList.toggle("no-blink", !s.blink);
+  root.classList.toggle("reduced", s.reduceMotion);
+  root.classList.toggle("blind-keys", s.blindKeys);
+  root.classList.toggle("focus-word", s.focusWord);
+  root.dataset.feedback = s.feedback;
   document.documentElement.classList.toggle("contrast", s.contrast);
   document.documentElement.dataset.stats = s.stats;
   try {

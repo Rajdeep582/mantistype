@@ -19,71 +19,14 @@ import {
   Command,
 } from "lucide-react";
 import type { Actions, Panel } from "./actions";
-import {
-  modes,
-  layouts,
-  themes,
-  switches,
-  sizes,
-  fonts,
-  keyboardSizes,
-  textWidths,
-  defaults,
-  guides,
-  liveStats,
-  durations,
-  counts,
-  languages,
-  dictionaries,
-  lengths,
-} from "../settings";
+import { modes, drills, limits, durations, counts, languages, lengths, dictionaries } from "../settings";
+import { shortcuts, keyHint, type Shortcut } from "../shortcuts";
+import { choices, names, toggles, unit, available, type Option, type Bool, type Amount } from "./preferences";
+import SettingsPage, { controls, Appearance, sections } from "./SettingsPage";
 import Auth from "./Auth";
 import { reset, saveAll } from "../history/db";
 import { Dashboard } from "./Dashboard";
 import { download, restore, localHistory } from "../history/backup";
-type Option = keyof typeof choices;
-const choices = {
-  theme: themes,
-  layout: layouts,
-  guide: guides,
-  fingers: ["Fingertips", "Silhouettes"],
-  size: sizes,
-  font: fonts,
-  keyboardSize: keyboardSizes,
-  textWidth: textWidths,
-  motion: ["Fluid", "Crisp", "Instant"],
-  caret: ["Bar", "Block", "Underline"],
-  stats: liveStats,
-  sound: switches,
-};
-const names = {
-  theme: "Theme",
-  layout: "Key layout",
-  guide: "Keyboard guide",
-  fingers: "Finger style",
-  size: "Typing font size",
-  font: "Typing font",
-  keyboardSize: "Keyboard size",
-  textWidth: "Typing area width",
-  motion: "Caret motion",
-  caret: "Caret shape",
-  stats: "Live stats",
-  sound: "Switch sound",
-};
-const dots = ["#bba1ff", "#f0ece4", "#93979c", "#b7e083", "#90c5ed", "#ffc574"];
-const toggles = {
-  iso: "ISO keyboard",
-  zones: "Color by finger",
-  contrast: "High contrast",
-  strict: "Require correct key",
-  saveHistory: "Save new results",
-  instantTab: "Restart instantly with Tab",
-  errorSound: "Softer error sound",
-  numbers: "Numbers",
-  punctuation: "Punctuation",
-  muted: "Mute sound",
-};
-type Bool = keyof typeof toggles;
 const normalize = (s: string) => s.replace(/\s+/g, "").toLowerCase();
 function match(query: string, item: string) {
   const q = normalize(query),
@@ -103,34 +46,63 @@ function Commands({ a, save, load }: { a: Actions; save: () => void; load: () =>
     actions.push({ text, act, icon, key });
   }
   add("Restart practice", a.restart, RotateCcw, "Tab + Enter");
-  add("Settings", () => a.open("Settings"), Settings2, "Alt S");
+  const icons = { s: Settings2, f: Maximize, h: History, k: Keyboard };
+  for (const key of Object.keys(shortcuts) as Shortcut[]) {
+    if ((key === "j" && !a.retry) || (key === "g" && a.s.mode === "Zen")) continue;
+    add(shortcuts[key], () => a.shortcut(key), icons[key as keyof typeof icons] ?? Command, keyHint(key));
+  }
   add("About mantistype", () => a.open("About"), Info);
   add("Profile", () => a.open("Profile"), CircleUserRound);
-  add("Stats and session history", () => a.open("History"), History, "Alt H");
-  add("Keyboard guide", () => a.open("Keyboard"), Keyboard, "Alt K");
-  add("Toggle fullscreen", a.full, Maximize, "Alt F");
-  add(a.s.muted ? "Enable sound" : "Mute sound", () => a.change({ muted: !a.s.muted }), Command, "Alt M");
+  add("More modes", () => a.open("More modes"));
+  if (a.mistakes) add("Practice mistakes", a.mistakes);
+  if (a.weak) add("Practice weak keys", a.weak);
+  for (const [name, Icon] of sections) add("Settings · " + name, () => a.open("Settings", name), Icon);
+  add("Custom text", () => a.open("Custom text"));
+  const numeric = /^(time|words|pace|accuracy|consistency|volume)\s+(\d+)$/.exec(search.trim().toLowerCase());
+  if (numeric) {
+    const n = Number(numeric[2]);
+    const key = (
+      {
+        time: "duration",
+        words: "count",
+        pace: "pace",
+        accuracy: "accuracyGoal",
+        consistency: "consistencyGoal",
+      } as Record<string, Amount>
+    )[numeric[1]!];
+    if (key && n >= limits[key][0] && n <= limits[key][1])
+      add(search.trim(), () =>
+        a.change({
+          [key]: n,
+          ...(key === "duration" ? { mode: "Time" } : key === "count" ? { mode: "Words" } : {}),
+        }),
+      );
+    if (numeric[1] === "volume" && n <= 100)
+      add(search.trim(), () => a.change({ volume: n / 100, muted: false }));
+  }
   for (const mode of modes) add("Mode · " + mode, () => a.change({ mode }));
   for (const duration of durations)
     add("Time · " + duration + "s", () => a.change({ mode: "Time", duration }));
   for (const count of counts) add("Words · " + count, () => a.change({ mode: "Words", count }));
   for (const language of languages) add("Code · " + language, () => a.change({ mode: "Code", language }));
   for (const length of lengths) add("Quotes · " + length, () => a.change({ mode: "Quotes", length }));
-  for (const key of Object.keys(choices) as Option[])
+  for (const drill of drills) add("Drills · " + drill, () => a.change({ mode: "Drills", drill }));
+  for (const key of Object.keys(choices) as Option[]) {
+    if (!available(key, a.s) || key === "length" || key === "language" || key === "drill") continue;
     for (const value of choices[key])
-      add(names[key] + " · " + value + (key === "size" ? "px" : typeof value === "number" ? "%" : ""), () =>
+      add(names[key] + " · " + value + unit(key), () =>
         a.change({ [key]: value, ...(key === "sound" ? { muted: false } : {}) }),
       );
+  }
   for (const key of Object.keys(toggles) as Bool[])
-    if (key !== "strict" || a.s.mode !== "Zen")
-      add("Toggle · " + toggles[key], () => a.change({ [key]: !a.s[key] }));
+    if (available(key, a.s)) add("Toggle · " + toggles[key], () => a.change({ [key]: !a.s[key] }));
   add("Word list", () => a.open("Word list"));
   if (a.user) {
     add("Export backup", save, Download);
     add("Import backup", load, Upload);
     add("Reset history", () => a.open("Reset history"), Trash2);
   }
-  const list = actions
+  const list = (numeric ? actions.filter((item) => item.text === search.trim()) : actions)
     .map((action) => ({ ...action, score: match(search, action.text) }))
     .filter((a) => a.score < 3)
     .sort((a, b) => a.score - b.score);
@@ -174,8 +146,17 @@ function Commands({ a, save, load }: { a: Actions; save: () => void; load: () =>
             {key && <kbd>{key}</kbd>}
           </button>
         ))}
-        {!list.length && <p>No commands match your search.</p>}
+        {!list.length && (
+          <p>
+            {numeric
+              ? "Value outside the allowed range. Check the limits in Settings."
+              : "No commands match your search."}
+          </p>
+        )}
       </div>
+      <span className="sr-only" role="status">
+        {list[selected]?.text}
+      </span>
     </>
   );
 }
@@ -184,6 +165,8 @@ export default function Panels(a: Actions) {
   const dialog = useRef<HTMLDialogElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const [text, edit] = useState(a.custom);
+  const [copies, setCopies] = useState(1);
+  const [shuffle, setShuffle] = useState(false);
   const [issue, report] = useState("");
   const [parent, back] = useState<Panel | null>(null);
   const close = () => open(null);
@@ -201,82 +184,7 @@ export default function Panels(a: Actions) {
     download(s).catch(() => report("Unable to export history"));
   };
   const load = () => file.current?.click();
-  const toggle = (key: Bool) => (
-    <label key={key}>
-      {toggles[key]}
-      <input
-        aria-label={toggles[key]}
-        type="checkbox"
-        checked={s[key]}
-        onChange={() => change({ [key]: !s[key] }, false)}
-      />
-    </label>
-  );
-  const pick = (key: Option) => (
-    <label key={key}>
-      {names[key]}
-      <select
-        aria-label={names[key]}
-        value={s[key]}
-        onChange={(e) =>
-          change(
-            {
-              [key]: key === "size" ? Number(e.target.value) : e.target.value,
-              ...(key === "sound" ? { muted: false } : {}),
-            },
-            false,
-          )
-        }
-      >
-        {choices[key].map((value) => (
-          <option key={value} value={value}>
-            {value}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-  const scale = (key: "size" | "keyboardSize" | "textWidth") => {
-    const values = choices[key];
-    const unit = key === "size" ? "px" : "%";
-    const value = s[key] + unit;
-    const progress = (100 * (s[key] - values[0])) / (values.at(-1)! - values[0]);
-    return (
-      <label className="scale-control">
-        {names[key]}
-        <span>
-          <input
-            aria-label={names[key]}
-            type="range"
-            min={values[0]}
-            max={values.at(-1)}
-            step={values[1] - values[0]}
-            value={s[key]}
-            aria-valuetext={value}
-            style={{ backgroundSize: progress + "% 100%" }}
-            onChange={(e) => change({ [key]: e.target.valueAsNumber }, false)}
-          />
-          <b>{value}</b>
-        </span>
-      </label>
-    );
-  };
-  const resetAppearance = () => {
-    const { theme, font, size, textWidth, keyboardSize, contrast, stats, motion, caret } = defaults;
-    change({ theme, font, size, textWidth, keyboardSize, contrast, stats, motion, caret }, false);
-  };
-  const keyboard = (
-    <>
-      <h3>Keyboard</h3>
-      {panel === "Keyboard" && scale("keyboardSize")}
-      {pick("layout")}
-      {toggle("iso")}
-      {pick("guide")}
-      {pick("fingers")}
-      {toggle("zones")}
-      <p>Match the guide to your system layout. Auto uses the browser’s layout map when available.</p>
-    </>
-  );
+  const { toggle } = controls(a);
   const resetAll = async () => {
     const ok = await reset();
     if (!ok) return report("Unable to clear your history. Please try again.");
@@ -299,7 +207,19 @@ export default function Panels(a: Actions) {
     }
   }
   const start = () => {
-    if (text.trim()) change({ mode: "Custom" }, true, text);
+    if (!text.trim()) return;
+    let passage = text;
+    if (shuffle) {
+      const words = text.trim().split(/\s+/);
+      for (let i = words.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [words[i], words[j]] = [words[j]!, words[i]!];
+      }
+      passage = words.join(" ");
+    }
+    if (copies > 1 && passage.length * copies > 100000)
+      return report("Shorten the text to repeat it within 100,000 characters.");
+    change({ mode: "Custom" }, true, Array(copies).fill(passage).join(" "));
   };
   return (
     <dialog
@@ -308,20 +228,31 @@ export default function Panels(a: Actions) {
         panel === "About"
           ? "about-panel"
           : panel === "Settings"
-            ? "drawer"
+            ? "drawer settings-page"
             : locked
               ? "auth-panel"
               : dashboard
                 ? "dashboard"
                 : ""
       }
-      aria-label={locked ? "Sign in or register" : panel}
+      aria-label={locked ? "Sign in or register" : panel === "Theme" ? "Quick appearance" : panel}
       onCancel={(e) => {
         e.preventDefault();
         close();
       }}
+      onKeyDown={(e) => {
+        if (
+          panel === "Custom text" &&
+          e.key === "Enter" &&
+          (e.ctrlKey || e.metaKey) &&
+          !e.nativeEvent.isComposing
+        ) {
+          e.preventDefault();
+          start();
+        }
+      }}
       onPointerDown={(e) => {
-        if (e.target === dialog.current) close();
+        if (panel !== "Settings" && e.target === dialog.current) close();
       }}
     >
       <div className={"panel " + (panel === "Commands" ? "command-panel" : "")}>
@@ -335,7 +266,12 @@ export default function Panels(a: Actions) {
                 </span>
               </h2>
             ) : (
-              !locked && <h2>{dashboard ? "Profile & stats" : panel}</h2>
+              !locked && (
+                <h2>
+                  {panel === "Settings" && <span aria-hidden="true" className="brand-mark" />}
+                  {dashboard ? "Profile & stats" : panel === "Theme" ? "Quick appearance" : panel}
+                </h2>
+              )
             )}
             <button className="dismiss" aria-label="Close" onClick={close}>
               <X size={20} />
@@ -354,64 +290,7 @@ export default function Panels(a: Actions) {
         )}
         {panel === "Commands" && <Commands a={a} save={save} load={load} />}
         {panel === "Settings" && (
-          <>
-            <div className="appearance-head">
-              <h3>Appearance</h3>
-              <button
-                onClick={resetAppearance}
-                title="Reset appearance without changing your exercise or history"
-              >
-                <RotateCcw size={13} />
-                Restore defaults
-              </button>
-            </div>
-            <div className="type-sample" aria-label="Typing preview" role="img">
-              <span>find </span>
-              <span data-shape={s.caret}>your</span> flow
-            </div>
-            <fieldset className="theme-grid" aria-label="Theme">
-              {themes.map((theme, i) => (
-                <button key={theme} aria-pressed={theme === s.theme} onClick={() => change({ theme }, false)}>
-                  <span style={{ background: dots[i] }}>{theme === s.theme && <Check size={12} />}</span>
-                  {theme}
-                </button>
-              ))}
-            </fieldset>
-            {pick("font")}
-            {scale("size")}
-            {scale("textWidth")}
-            {scale("keyboardSize")}
-            {pick("caret")}
-            {pick("motion")}
-            {pick("stats")}
-            {toggle("contrast")}
-            <h3>Practice</h3>
-            {s.mode === "Zen" ? <p>Zen always requires the correct key.</p> : toggle("strict")}
-            {toggle("instantTab")}
-            {toggle("punctuation")}
-            {toggle("numbers")}
-            {keyboard}
-            <h3>Sound</h3>
-            {toggle("muted")}
-            {pick("sound")}
-            <label className="volume-control">
-              Volume
-              <span>
-                <input
-                  aria-label="Volume"
-                  type="range"
-                  min="0"
-                  max="1"
-                  step=".01"
-                  aria-valuetext={Math.round(s.volume * 100) + "%"}
-                  value={s.volume}
-                  onChange={(e) => change({ volume: Number(e.target.value), muted: false }, false)}
-                />
-                <b>{Math.round(s.volume * 100)}%</b>
-              </span>
-            </label>
-            {toggle("errorSound")}
-            <h3>Data &amp; privacy</h3>
+          <SettingsPage a={a}>
             {toggle("saveHistory")}
             <p>
               {a.user
@@ -453,7 +332,7 @@ export default function Panels(a: Actions) {
                 </button>
               </div>
             )}
-          </>
+          </SettingsPage>
         )}
         {locked ? (
           a.user === undefined ? (
@@ -464,18 +343,7 @@ export default function Panels(a: Actions) {
         ) : (
           dashboard && <Dashboard key={a.user?.id} a={a} />
         )}
-        {panel === "Theme" && (
-          <div className="picker">
-            {themes.map((theme, i) => (
-              <button key={theme} data-active={s.theme === theme} onClick={() => change({ theme })}>
-                <i style={{ background: dots[i] }} />
-                {theme}
-                {s.theme === theme && <Check size={16} />}
-              </button>
-            ))}
-          </div>
-        )}
-        {panel === "Keyboard" && keyboard}
+        {panel === "Theme" && <Appearance a={a} />}
         {panel === "More modes" && (
           <div className="picker">
             <button onClick={() => change({ mode: "Zen" })}>
@@ -486,6 +354,18 @@ export default function Panels(a: Actions) {
               <FilePenLine />
               Custom text <small>Practice your own passage</small>
             </button>
+            <h3>Key drills</h3>
+            <div className="drill-grid">
+              {drills.map((drill) => (
+                <button
+                  key={drill}
+                  data-active={s.mode === "Drills" && s.drill === drill}
+                  onClick={() => change({ mode: "Drills", drill })}
+                >
+                  {drill}
+                </button>
+              ))}
+            </div>
           </div>
         )}
         {panel === "Custom text" && (
@@ -494,9 +374,6 @@ export default function Panels(a: Actions) {
               aria-label="Custom passage"
               value={text}
               onChange={(e) => edit(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) start();
-              }}
               placeholder="Paste or write a passage…"
               rows={7}
             />
@@ -504,7 +381,30 @@ export default function Panels(a: Actions) {
               Enter matches a line break. Tabs become two spaces. Turn off “Save new results” in Settings to
               keep key patterns out of history.
             </p>
-            <button className="primary" onClick={start} disabled={!text.trim()}>
+            <label>
+              Repeat passage
+              <select
+                aria-label="Repeat passage"
+                value={copies}
+                onChange={(e) => setCopies(Number(e.currentTarget.value))}
+              >
+                {[1, 2, 3, 5, 10].map((n) => (
+                  <option value={n} key={n}>
+                    {n}×
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Shuffle words
+              <input
+                type="checkbox"
+                aria-label="Shuffle words"
+                checked={shuffle}
+                onChange={(e) => setShuffle(e.currentTarget.checked)}
+              />
+            </label>
+            <button className="primary mt-4" onClick={start} disabled={!text.trim()}>
               Start practice
             </button>
           </>

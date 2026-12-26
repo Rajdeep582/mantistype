@@ -16,9 +16,20 @@ import {
   Palette,
   X,
 } from "lucide-react";
-import { plainDrill, loadSettings, saveSettings, guides, type Settings } from "./settings";
+import {
+  plainDrill,
+  loadSettings,
+  saveSettings,
+  guides,
+  difficulties,
+  modes,
+  themes,
+  wordModes,
+  type Settings,
+} from "./settings";
 import { Toolbar, detail } from "./components/Toolbar";
 import type { Panel } from "./components/actions";
+import { cycle, shortcuts, type Shortcut } from "./shortcuts";
 import { Practice } from "./practice";
 import { corpus, openingSeed } from "./engine/corpus";
 import { composing } from "./engine/session";
@@ -50,11 +61,33 @@ function App() {
       begin((i) => i + 1);
       open(null);
       focus.current = null;
+      review.current = null;
+      repeat.current = "";
       setMessage("");
     }
     lastAccount.current = user?.id;
   }, [user?.id]);
-  const [panel, open] = useState<Panel | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const leavingSettings = useRef(false);
+  // Preserve the live practice and its clock behind the Settings page.
+  function open(next: Panel | null, section?: string) {
+    if (next === "Settings" && !history.state?.settings) history.pushState({ settings: true, section }, "");
+    if (next !== "Settings" && history.state?.settings && !leavingSettings.current) {
+      leavingSettings.current = true;
+      history.back();
+    }
+    setPanel(next);
+  }
+  useEffect(() => {
+    if (history.state?.settings) history.replaceState(null, "");
+    const navigate = () => {
+      leavingSettings.current = false;
+      const settings = history.state?.settings;
+      setPanel((current) => (settings ? "Settings" : current === "Settings" ? null : current));
+    };
+    window.addEventListener("popstate", navigate);
+    return () => window.removeEventListener("popstate", navigate);
+  }, []);
   const [result, showResult] = useState<Result | null>(null);
   const [attempt, begin] = useState(0);
   const [isFull, setFull] = useState(false);
@@ -66,6 +99,10 @@ function App() {
   currentSettings.current = s;
   const practice = useRef<Practice | null>(null);
   const custom = useRef("");
+  const repeat = useRef("");
+  const review = useRef<{ id: string; text: string; missed: string[]; failed: boolean } | null>(null);
+  const report = result && review.current?.id === result.id ? review.current : null;
+  const lastGuide = useRef<Settings["guide"]>("Full");
   const previousPassage = useRef("");
   const focus = useRef<Result | null>(null);
   const restartKeys = useRef({ until: 0, instant: false, enterHeld: false });
@@ -84,6 +121,19 @@ function App() {
     showResult(null);
     begin((i) => i + 1);
   }
+  function retry() {
+    const text = report?.text ?? practice.current?.s.target.join("");
+    if (!text) return notice("Start a test to retry the same passage");
+    repeat.current = text;
+    restart();
+  }
+  function practiceMisses() {
+    if (report?.missed.length) change({ mode: "Custom" }, true, report.missed.join(" "));
+  }
+  function practiceWeak() {
+    focus.current = result;
+    change({ mode: "Adaptive" });
+  }
   function change(patch: Partial<Settings>, close = true, text?: string) {
     if (patch.mode === "Custom" && text === undefined) {
       open("Custom text");
@@ -91,28 +141,31 @@ function App() {
     }
     if (text !== undefined) custom.current = text;
     const prefs = { ...s, ...patch };
+    if (patch.strict && !patch.lockWord) prefs.lockWord = false;
+    if (patch.lockWord) prefs.strict = false;
+    if (s.guide !== "Hidden" && prefs.guide === "Hidden") lastGuide.current = s.guide;
     saveSettings(prefs);
     set(prefs);
     if (close) open(null);
     if (patch.muted === false || patch.sound) sound.play(prefs, "KeyT");
-    const wordExercise = ["Time", "Words", "Adaptive", "Zen"].includes(prefs.mode);
     const regenerate =
       text !== undefined ||
       patch.mode !== undefined ||
-      prefs.duration !== s.duration ||
-      prefs.count !== s.count ||
-      prefs.language !== s.language ||
-      prefs.length !== s.length ||
-      (wordExercise &&
+      (prefs.mode === "Time" && prefs.duration !== s.duration) ||
+      (["Words", "Adaptive", "Drills"].includes(prefs.mode) && prefs.count !== s.count) ||
+      (prefs.mode === "Code" && prefs.language !== s.language) ||
+      (prefs.mode === "Quotes" && prefs.length !== s.length) ||
+      (prefs.mode === "Drills" && (prefs.drill !== s.drill || prefs.layout !== s.layout)) ||
+      (prefs.mode !== "Zen" && prefs.difficulty !== s.difficulty) ||
+      (wordModes.includes(prefs.mode) &&
         (s.numbers !== prefs.numbers ||
+          s.symbols !== prefs.symbols ||
+          s.capitals !== prefs.capitals ||
           s.punctuation !== prefs.punctuation ||
           s.dictionary !== prefs.dictionary));
     if (regenerate) {
-      if (close) restart();
-      else {
-        showResult(null);
-        begin((i) => i + 1);
-      }
+      showResult(null);
+      begin((i) => i + 1);
     } else {
       practice.current?.configure(prefs);
       if (close && !result) practice.current?.focus();
@@ -157,6 +210,7 @@ function App() {
     const node = stage.current;
     if (!node || result) return;
     let live = true;
+    review.current = null;
     const start = (text: string) => {
       if (!live) return;
       const controller = new Practice(node, currentSettings.current, text, async (session, elapsed) => {
@@ -164,24 +218,34 @@ function App() {
         const owner = account()?.id;
         const summary = await run({
           strokes: session.strokes,
-          target: s.mode === "Custom" || s.mode === "Code" ? undefined : session.target.join(""),
+          target: wordModes.includes(s.mode) || s.mode === "Quotes" ? session.target.join("") : undefined,
           correct: session.correct,
           elapsed,
           mode: s.mode,
-          detail: detail(s),
+          detail: detail(currentSettings.current),
           backspaces: session.backspaces,
         });
         if (owner === account()?.id) remember(summary);
-        if (save && owner)
+        if (save && owner && !session.failed)
           void saveAll([summary], owner).then((ok) => {
             if (!ok && owner === account()?.id) notice("Couldn’t save this test. Check your connection.");
           });
         if (!live) return;
-        if (!save) notice("History is off. This result won’t be saved.");
+        review.current = {
+          id: summary.id,
+          text: session.target.join(""),
+          missed: session.mistakes(),
+          failed: session.failed,
+        };
+        if (!save && !session.failed) notice("History is off. This result won’t be saved.");
         const show = () => {
           if (live) showResult(summary);
         };
-        if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+        if (
+          !currentSettings.current.reduceMotion &&
+          document.startViewTransition &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches
+        )
           document.startViewTransition(show);
         else show();
       });
@@ -190,7 +254,11 @@ function App() {
       else if (matchMedia("(pointer:fine)").matches) controller.focus();
     };
     const seed = firstVisit && attempt === 0 && s.mode === "Time" ? openingSeed : Math.random() * 2 ** 32;
-    if (s.mode === "Adaptive") {
+    if (repeat.current) {
+      const text = repeat.current;
+      repeat.current = "";
+      start(text);
+    } else if (s.mode === "Adaptive") {
       node.querySelector(".stream")?.replaceChildren();
       node.querySelector(".keyboard")?.replaceChildren();
       const chosen = focus.current;
@@ -216,6 +284,49 @@ function App() {
       if (matchMedia("(pointer:fine)").matches) practice.current?.focus();
     }
   }, [panel]);
+  function shortcut(key: Shortcut) {
+    switch (key) {
+      case "s":
+        return open("Settings");
+      case "q":
+        return open("Theme");
+      case "r":
+        return restart();
+      case "j":
+        return retry();
+      case "h":
+        return open("History");
+      case "m":
+        return change({ muted: !s.muted });
+      case "f":
+        return void full();
+      case "p":
+        return change({
+          mode: cycle<Settings["mode"]>(
+            modes.filter((m) => m !== "Custom"),
+            s.mode,
+          ),
+        });
+      case "t":
+        return change({ theme: cycle(themes, s.theme) });
+      case "g": {
+        if (s.mode === "Zen") {
+          open(null);
+          return notice("Zen always requires the correct key");
+        }
+        const difficulty = cycle(difficulties, s.difficulty);
+        change({ difficulty });
+        return notice("Difficulty · " + difficulty);
+      }
+      case "b":
+      case "k": {
+        const guide =
+          key === "k" ? cycle(guides, s.guide) : s.guide === "Hidden" ? lastGuide.current : "Hidden";
+        change({ guide });
+        return notice("Keyboard · " + guide);
+      }
+    }
+  }
   useLayoutEffect(() => {
     // Register shortcuts before the first visible passage can receive input.
     // Tab can move focus before Enter arrives. Match the shortcut in capture,
@@ -229,7 +340,7 @@ function App() {
       if (e.key === "Tab" && keys.until === Infinity) keys.until = performance.now() + 450;
       if (e.key === "Enter") keys.enterHeld = false;
     };
-    const shortcuts = (e: KeyboardEvent) => {
+    const onShortcut = (e: KeyboardEvent) => {
       if (e.key !== "Tab" && e.key !== "Enter") keys.until = 0;
       if (e.key.length === 1 && !e.altKey && !e.metaKey && !e.ctrlKey) return;
       if (
@@ -295,20 +406,9 @@ function App() {
         open("Commands");
         return;
       }
-      if (e.altKey && !e.ctrlKey && key === "k") {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && Object.hasOwn(shortcuts, key)) {
         e.preventDefault();
-        const guide = guides[(guides.indexOf(s.guide) + 1) % guides.length]!;
-        change({ guide });
-        notice("Keyboard · " + guide);
-        return;
-      }
-      if (e.altKey && !e.ctrlKey && ["r", "s", "h", "f", "m"].includes(key)) {
-        e.preventDefault();
-        if (key === "r") restart();
-        if (key === "s") open("Settings");
-        if (key === "h") open("History");
-        if (key === "f") void full();
-        if (key === "m") change({ muted: !s.muted });
+        if (!e.repeat) shortcut(key as Shortcut);
         return;
       }
       if (
@@ -327,18 +427,18 @@ function App() {
         finishZen();
       }
     };
-    window.addEventListener("keydown", shortcuts, true);
+    window.addEventListener("keydown", onShortcut, true);
     window.addEventListener("keyup", release, true);
     window.addEventListener("blur", clear);
     window.addEventListener("pointerdown", clear, true);
     return () => {
-      window.removeEventListener("keydown", shortcuts, true);
+      window.removeEventListener("keydown", onShortcut, true);
       window.removeEventListener("keyup", release, true);
       window.removeEventListener("blur", clear);
       window.removeEventListener("pointerdown", clear, true);
     };
   });
-  const list = ["Time", "Words", "Adaptive", "Zen"].includes(s.mode);
+  const list = wordModes.includes(s.mode);
   return (
     <>
       <div className="app" inert={!!panel}>
@@ -377,8 +477,14 @@ function App() {
             >
               {s.muted ? <VolumeX /> : <Volume2 />}
             </button>
-            <button title="Settings" aria-label="Settings" onClick={() => open("Settings")}>
+            <button
+              className="settings-link"
+              title="Settings (Alt + S)"
+              aria-label="Settings"
+              onClick={() => open("Settings")}
+            >
               <Settings2 />
+              <span>Settings</span>
             </button>
             <i />
             <button
@@ -411,13 +517,14 @@ function App() {
               key={result.id}
               r={result}
               signedIn={!!user}
-              stats={() => open(user || !s.saveHistory ? "History" : "Save result")}
+              stats={() => open(user || report?.failed || !s.saveHistory ? "History" : "Save result")}
               s={s}
               restart={restart}
-              drill={() => {
-                focus.current = result;
-                change({ mode: "Adaptive" });
-              }}
+              drill={practiceWeak}
+              failed={!!report?.failed}
+              retry={report ? retry : undefined}
+              missed={report?.missed ?? []}
+              practiceMisses={practiceMisses}
             />
           </Suspense>
         ) : (
@@ -431,7 +538,7 @@ function App() {
                 </strong>
                 <i />
                 <span className="speed">
-                  <b data-wpm="" /> WPM
+                  <b data-wpm="" /> {s.speedUnit === "Accuracy" ? "ACC" : s.speedUnit}
                 </span>
               </section>
             </div>
@@ -439,13 +546,18 @@ function App() {
               <div className="readout flex items-center">
                 {!plainDrill(s) && <span className="caps-note">Caps Lock on</span>}
                 <div className="exercise-option flex items-center">
+                  {s.mode !== "Zen" && s.difficulty !== "Normal" && (
+                    <span className="challenge">{s.difficulty}</span>
+                  )}
                   {(!list || s.mode === "Zen") && (
                     <span>
                       {s.mode === "Zen"
                         ? "Match each key · Ctrl + Enter to finish"
                         : s.mode === "Code"
                           ? "↵ for a new line"
-                          : s.mode}
+                          : s.mode === "Drills"
+                            ? s.drill
+                            : s.mode}
                     </span>
                   )}
                 </div>
@@ -464,9 +576,12 @@ function App() {
                   {s.mode === "Zen"
                     ? "Match each character. Complete at least one word, then press Control and Enter to finish."
                     : "Type the displayed passage. " +
-                      (s.strict ? "" : "Press Space to skip an unfinished word. Backspace undoes a skip. ") +
+                      (s.strict || s.lockWord || s.difficulty !== "Normal"
+                        ? ""
+                        : "Press Space to skip an unfinished word. Backspace undoes a skip. ") +
                       "Use Backspace to correct a character and Control and Backspace to correct a word. Press Escape for commands."}
                 </span>
+                <span className="correction-hint">Finish or correct this word</span>
                 <span className="resume">Click or press a key to resume</span>
               </div>
               <div className="restart-line chrome">
@@ -481,7 +596,7 @@ function App() {
           </main>
         )}
         <footer className="chrome">
-          <button onClick={() => open("Keyboard")}>
+          <button onClick={() => open("Settings", "Keyboard")}>
             <Keyboard size={18} />
             {s.layout}
             <ChevronDown size={14} />
@@ -500,8 +615,13 @@ function App() {
             <button onClick={() => open("Commands")}>
               <kbd>Esc</kbd>Commands
             </button>
+            <button className="settings-hint" onClick={() => open("Settings")}>
+              <kbd>Alt</kbd>
+              <small>+</small>
+              <kbd>S</kbd>Settings
+            </button>
           </div>
-          <button onClick={() => open("Theme")}>
+          <button title="Quick appearance (Alt + Q)" onClick={() => open("Theme")}>
             <Palette size={17} />
             {s.theme}
             <ChevronDown size={14} />
@@ -520,7 +640,11 @@ function App() {
               panel,
               open,
               user,
-              current: result,
+              current: report?.failed ? null : result,
+              shortcut,
+              retry: !result || report ? retry : undefined,
+              weak: result ? practiceWeak : undefined,
+              mistakes: report?.missed.length ? practiceMisses : undefined,
               custom: custom.current,
               full,
               notice,

@@ -9,7 +9,6 @@ export type Panel =
   | "History"
   | "Profile"
   | "Theme"
-  | "Keyboard"
   | "More modes"
   | "Custom text"
   | "Word list"
@@ -20,9 +19,13 @@ export type Actions = {
   current: Result | null;
   custom: string;
   panel: Panel;
-  open: (panel: Panel | null) => void;
+  open: (panel: Panel | null, section?: string) => void;
   change: (patch: Partial<Settings>, close?: boolean, text?: string) => void;
   restart: () => void;
+  retry?: () => void;
+  mistakes?: () => void;
+  weak?: () => void;
+  shortcut: (key: import("../shortcuts").Shortcut) => void;
   result: (r: Result) => void;
   full: () => void;
   notice: (message: string) => void;

@@ -217,3 +217,64 @@ body:not(.typing) .caret {
 .heat [data-code] {
   cursor: pointer;
 }
+
+.stream {
+  letter-spacing: var(--tracking);
+}
+[data-line="Compact"] .stream {
+  --line: 1.43em;
+}
+[data-line="Relaxed"] .stream {
+  --line: 1.9em;
+}
+@media (max-height: 740px) {
+  [data-line="Relaxed"] .stream {
+    --line: 1.65em;
+  }
+}
+.no-blink .caret {
+  animation: none !important;
+}
+.blind-keys .board .cap :is(.letter, .symbol) {
+  visibility: hidden;
+}
+[data-feedback="Underline"] .belt [data-state="wrong"] {
+  color: var(--legend);
+}
+.belt [data-state="pending"] {
+  color: var(--ink);
+}
+.blocked .belt [data-state="pending"] {
+  color: var(--error);
+  text-decoration: underline;
+}
+.focus-word .belt span:is([data-state=""], :not([data-state])) {
+  opacity: 0.32;
+}
+.pace-marker {
+  position: absolute;
+  top: calc(var(--line) * 0.5 - 0.64em);
+  left: 2px;
+  width: 2px;
+  height: 1.28em;
+  background: var(--legend);
+  opacity: 0.65;
+  transition: transform 0.18s linear;
+}
+.correction-hint {
+  display: none;
+}
+.blocked .correction-hint {
+  display: block;
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: var(--error);
+  font-size: 13px;
+}
+.challenge {
+  color: var(--accent);
+  margin-right: 8px;
+}

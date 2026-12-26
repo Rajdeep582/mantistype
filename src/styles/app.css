@@ -227,6 +227,12 @@ footer button {
 .options button {
   padding: 0 11px;
 }
+.options.custom-limit button {
+  padding-inline: clamp(4px, 0.75vw, 9px);
+}
+.options.custom-limit {
+  gap: 1px;
+}
 .options:before {
   content: "";
   height: 21px;
@@ -786,5 +792,36 @@ body:not(.typing) .stats,
   .tools button,
   .tools :is(.stats-toggle, .lang-toggle, .account-toggle, .about-toggle) {
     width: min(8.4vw, 34px);
+  }
+}
+
+.tools .settings-link span {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .tools .settings-link {
+    display: flex;
+    width: auto;
+    gap: 6px;
+    padding-inline: 10px;
+    align-items: center;
+    font-weight: 500;
+  }
+  .tools .settings-link span {
+    display: inline;
+  }
+}
+@media (max-width: 960px) {
+  .shortcuts .settings-hint {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .speed {
+    gap: 0.3em;
+    letter-spacing: 0;
+  }
+  .speed b {
+    font-size: 1.8em;
   }
 }

@@ -102,3 +102,40 @@ body {
   color: var(--ink);
   font-family: Inter, sans-serif;
 }
+
+/* Each accent pairs a dark-theme and light-theme color with its own ink. */
+[data-accent="Iris"] {
+  --bright: #c6afff;
+  --deep: #6138b5;
+}
+[data-accent="Mint"] {
+  --bright: #88dfb9;
+  --deep: #076b51;
+}
+[data-accent="Sky"] {
+  --bright: #95cfff;
+  --deep: #155e96;
+}
+[data-accent="Peach"] {
+  --bright: #ffbb93;
+  --deep: #934316;
+}
+[data-accent="Rose"] {
+  --bright: #ffacc8;
+  --deep: #a32253;
+}
+:root[data-accent]:not([data-accent="Theme default"]) {
+  --accent: var(--bright);
+  --on: #17171b;
+}
+:root[data-accent]:not([data-accent="Theme default"]):is([data-theme="Paper"], [data-theme="Nordic Mist"]) {
+  --accent: var(--deep);
+  --on: white;
+}
+:root.reduced *,
+:root.reduced *::before,
+:root.reduced *::after {
+  transition-duration: 0s !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
+}

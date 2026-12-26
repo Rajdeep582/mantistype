@@ -11,6 +11,8 @@ export function advance(x: number, v: number, to: number, dt: number, k: number)
 export class Stream {
   private belt = document.createElement("div");
   private caret = document.createElement("i");
+  private ghost = document.createElement("i");
+  private paceRow = -1;
   private track = document.createElement("div");
   private measure = document.createElement("span");
   private nodes = new Map<number, HTMLElement>();
@@ -50,7 +52,9 @@ export class Stream {
     this.measure.className = "measure";
     this.measure.textContent = "0".repeat(50);
     this.track.className = "track";
-    this.track.append(this.belt, this.caret);
+    this.ghost.className = "pace-marker";
+    this.ghost.hidden = true;
+    this.track.append(this.belt, this.ghost, this.caret);
     host.replaceChildren(this.track, this.measure);
     this.configure(prefs);
     this.observer = new ResizeObserver(this.reflow);
@@ -59,8 +63,22 @@ export class Stream {
     document.fonts.addEventListener("loadingdone", this.reflow);
   }
   configure(p: Settings) {
+    const repaint = p.feedback !== this.prefs.feedback;
     this.prefs = p;
     this.caret.dataset.style = p.caret;
+    if (!p.pace) this.ghost.hidden = true;
+    if (repaint) this.update(this.first, true);
+  }
+  pace(ms: number) {
+    const at = Math.floor((ms * this.prefs.pace) / 12000);
+    const point = this.pos[at];
+    this.ghost.hidden = !ms || !point || point.row < this.offset || point.row > this.offset + 2;
+    if (!this.ghost.hidden && point) {
+      this.ghost.style.transitionDuration = this.paceRow === point.row ? "" : "0s";
+      this.paceRow = point.row;
+      this.ghost.style.transform =
+        "translate3d(" + this.left(point.row, point.col) + "px," + point.row * this.height + "px,0)";
+    }
   }
   reflow = () => {
     if (this.dead) return;
@@ -199,7 +217,13 @@ export class Stream {
         let state = "";
         if (j < i) {
           const input = s.buffer[j]!;
-          if (typeof input === "string") state = s.target[j] === input ? "correct" : "wrong";
+          if (typeof input === "string")
+            state =
+              s.target[j] === input
+                ? "correct"
+                : this.prefs.feedback === "Word" && j >= this.wordStart
+                  ? "pending"
+                  : "wrong";
           else if (j < input.skippedTo!) state = "skipped";
         } else if (j >= this.wordStart && j < this.wordEnd) state = "current";
         if (el.dataset.state !== state) el.dataset.state = state;
@@ -217,6 +241,7 @@ export class Stream {
     const snap =
       instant ||
       this.reduced.matches ||
+      this.prefs.reduceMotion ||
       this.prefs.motion === "Instant" ||
       Math.abs(scroll - this.offset) > 1;
     if (this.offset !== scroll || instant) {
@@ -250,7 +275,7 @@ export class Stream {
     this.caret.style.transform = "translate3d(" + this.x + "px," + this.y + "px,0)";
   };
   error() {
-    if (!this.reduced.matches) {
+    if (!this.reduced.matches && !this.prefs.reduceMotion && this.prefs.feedback !== "Word") {
       for (const animation of this.caret.getAnimations()) animation.cancel();
       this.caret.animate([{ background: "var(--error)" }, { background: "var(--accent)" }], 170);
     }

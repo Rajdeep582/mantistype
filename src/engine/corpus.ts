@@ -1,4 +1,5 @@
 import { extraWords } from "./words";
+import { layout } from "./layout";
 import type { Settings } from "../settings";
 const common =
   `the and that it was for you with on this but from they are have one all would there their what when can more will out about into time just like know take people see day good could make some go think back how up over even after first work new most only little long other still way own look want open through life write last hand high word place run each world find where change stand light under home near those move every next night line before form help right old set might sound well become follow small story read walk try water turn kind keep down picture start city come great much learn show few give point play here name call land need air around end put between different house three because same say something off ask together also both another always large along again must important until children made above get while bring begin group face school leave number feel often side went year clear tree never far away talk thought head hear live better door part once white early road young below tell room sun morning easy carry eye family book river letter state hard found`.split(
@@ -180,6 +181,30 @@ export function corpus(
   const rng = random(seed);
   const pick = <T>(a: T[]) => a[Math.floor(rng() * a.length)]!;
   if (s.mode === "Custom") return custom;
+  const symbols = "!@#$%&*+-=?/()[]{}";
+  if (s.mode === "Drills") {
+    const row = s.drill === "Home row" ? 2 : s.drill === "Top row" ? 1 : 3;
+    const pool =
+      s.drill === "Digits"
+        ? "0123456789"
+        : s.drill === "Symbols"
+          ? symbols
+          : s.drill === "Shift"
+            ? "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+            : layout(s.layout, s.iso)
+                .keys.filter((k) => k.y === row && /^[a-z]$/.test(k.label))
+                .map((k) => k.label)
+                .join("");
+    // Deal shuffled rounds so that a short lesson still exercises every key.
+    let bag: string[] = [];
+    const draw = () => {
+      if (!bag.length) bag = [...pool];
+      return bag.splice(Math.floor(rng() * bag.length), 1)[0]!;
+    };
+    return Array.from({ length: s.count }, () =>
+      Array.from({ length: s.drill === "Symbols" ? 3 : 4 }, draw).join(""),
+    ).join(" ");
+  }
   if (s.mode === "Code" || s.mode === "Quotes") {
     const choices = s.mode === "Code" ? code[s.language] : prose[s.length];
     return pick(choices.filter((text) => text !== previous));
@@ -231,6 +256,12 @@ export function corpus(
       word = String(Math.floor(rng() * 1000));
       sinceNumber = 0;
     }
+    if (s.capitals === "Title case") word = word[0]!.toUpperCase() + word.slice(1);
+    if (s.capitals === "Mixed case") {
+      const at = Math.floor(rng() * word.length);
+      word = word.slice(0, at) + word[at]!.toUpperCase() + word.slice(at + 1);
+    }
+    if (s.symbols && i % 4 === 0 && !review.has(i)) word += symbols[Math.floor(rng() * symbols.length)];
     if (s.punctuation) {
       if (!i || /[.!?]$/.test(output[i - 1]!)) word = word[0]!.toUpperCase() + word.slice(1);
       if (i === count - 1 && !continuous) word += ".";

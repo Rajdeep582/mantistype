@@ -1,4 +1,5 @@
 import { rate, type Stroke } from "./metrics";
+import type { Settings } from "../settings";
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 export function split(text: string) {
   const normalized = text.normalize("NFC").replace(/\r\n?/g, "\n").replace(/\t/g, "  ");
@@ -36,6 +37,10 @@ export class Session {
   start: number | null = null;
   pauseTime: number | null = null;
   finished = false;
+  failed = false;
+  difficulty: Settings["difficulty"] = "Normal";
+  lockWord = false;
+  blocked = false;
   constructor(
     text: string,
     public limit = 0,
@@ -90,6 +95,12 @@ export class Session {
     }
     this.interrupted = true;
   }
+  private unfinished() {
+    for (let i = this.index - 1; i >= 0 && !/\s/.test(this.target[i]!); i--) {
+      if (this.buffer[i] !== this.target[i]) return true;
+    }
+    return false;
+  }
   type(actual: string, code: string, now: number) {
     if (this.finished || this.pauseTime !== null) return false;
     this.start ??= now;
@@ -99,13 +110,34 @@ export class Session {
       this.finished = true;
       return false;
     }
-    const wrong = expected !== actual;
+    const mismatch = expected !== actual;
+    const normal = this.difficulty === "Normal";
+    const requireKey = this.zen || (normal && this.strict);
+    const requireWord = normal && this.lockWord && !requireKey;
+    // Only inspect the current word when it is submitted or the passage ends.
+    const boundary =
+      (requireWord || this.difficulty === "Expert") &&
+      (actual === " " ||
+        actual === "\n" ||
+        /\s/.test(expected) ||
+        (!this.nextBatch && this.index + 1 === this.target.length));
+    this.blocked = requireWord && boundary && (mismatch || this.unfinished());
+    const wrong = mismatch || this.blocked;
     const stroke = { expected, wrong, down, position: this.index, interrupted: this.interrupted };
     this.interrupted = false;
     this.strokes.push(stroke);
     if (code) this.held.set(code, stroke);
     if (wrong) this.errors++;
-    if (!wrong || !(this.strict || this.zen)) {
+    if (
+      (this.difficulty === "Master" && mismatch) ||
+      (this.difficulty === "Expert" && boundary && (mismatch || this.unfinished()))
+    ) {
+      // The submission key itself may match even when the word does not.
+      if (!wrong) this.retained.push(stroke);
+      this.failed = this.finished = true;
+      return wrong;
+    }
+    if (!this.blocked && (!wrong || !requireKey)) {
       if (wrong && actual === " " && !/\s/.test(expected)) {
         this.skipWord(stroke);
       } else {
@@ -121,9 +153,27 @@ export class Session {
   get completedWords() {
     return this.wordsCompleted + Number(this.index > 0 && this.next === " ");
   }
+  // Keep exact practice tokens in this tab only, including punctuation and case.
+  mistakes() {
+    const misses = new Set<number>();
+    for (const stroke of this.strokes) if (stroke.wrong) misses.add(stroke.position);
+    const words = new Set<string>();
+    let start = 0,
+      missed = false;
+    for (let i = 0; i <= this.target.length && (misses.size || missed) && words.size < 50; i++) {
+      if (misses.delete(i)) missed = true;
+      if (i === this.target.length || /\s/.test(this.target[i]!)) {
+        if (missed && i > start) words.add(this.target.slice(start, i).join(""));
+        start = i + 1;
+        missed = false;
+      }
+    }
+    return [...words];
+  }
   erase(word: boolean, now?: number) {
     if (!this.index || this.finished || this.pauseTime !== null) return;
     this.backspaces++;
+    this.blocked = false;
     this.interrupted = true;
     const remove = () => {
       if (this.buffer.pop() === this.target[this.index]) {

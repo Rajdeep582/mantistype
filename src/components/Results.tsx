@@ -305,7 +305,15 @@ export default function Results({
   drill,
   stats,
   signedIn,
+  retry,
+  missed,
+  practiceMisses,
+  failed,
 }: {
+  failed: boolean;
+  retry?: () => void;
+  missed: string[];
+  practiceMisses: () => void;
   r: Result;
   s: Settings;
   restart: () => void;
@@ -317,7 +325,7 @@ export default function Results({
   const [heat, expand] = useState(false);
   useEffect(() => {
     let active = true;
-    if (!signedIn) {
+    if (!signedIn || failed) {
       compare([]);
       return;
     }
@@ -327,20 +335,26 @@ export default function Results({
     return () => {
       active = false;
     };
-  }, [r, signedIn]);
+  }, [r, signedIn, failed]);
   const diff = Math.round((r.wpm - summarize(previous).avg) * 10) / 10;
   return (
     <main className="results">
       <div className="result-head">
         <h1>
-          {label(r)} <span>· Session complete</span>
+          {label(r)} <span>· {failed ? "Challenge failed" : "Session complete"}</span>
         </h1>
         <button onClick={stats}>
           <ChartNoAxesColumn size={17} />{" "}
-          {signedIn ? "View stats" : s.saveHistory ? "Sign in to save" : "View stats"}{" "}
+          {signedIn || failed ? "View stats" : s.saveHistory ? "Sign in to save" : "View stats"}{" "}
           <ChevronRight size={14} />
         </button>
       </div>
+      {failed && (
+        <p className="failure" role="status">
+          {s.difficulty === "Master" ? "A key didn’t match." : "A word was submitted with a mistake."} This
+          attempt won’t be saved.
+        </p>
+      )}
       <dl>
         <div className="headline">
           <dt>WPM</dt>
@@ -363,12 +377,38 @@ export default function Results({
           <dd>{(r.elapsed / 1000).toFixed(1)}s</dd>
         </div>
       </dl>
+      {s.pace || s.accuracyGoal || s.consistencyGoal ? (
+        <fieldset className="goal-line" aria-label="Practice targets">
+          {(
+            [
+              [s.pace, r.wpm, "WPM"],
+              [s.accuracyGoal, r.accuracy, "% accuracy"],
+              [s.consistencyGoal, r.consistency, "% consistency"],
+            ] as const
+          ).map(
+            ([goal, score, name]) =>
+              Number(goal) > 0 && (
+                <span key={name} data-met={score >= goal}>
+                  {score >= goal ? "✓" : "Target"} {goal}
+                  {name === "WPM" ? " " : ""}
+                  {name}
+                </span>
+              ),
+          )}
+        </fieldset>
+      ) : null}
       <Chart r={r} previous={previous} />
       <div className="review-line">
         <button onClick={() => expand(!heat)} aria-expanded={heat} aria-label="Key heatmap">
           <KeyboardIcon size={18} />
           Key heatmap <ChevronDown size={15} />
         </button>
+        {retry && (
+          <button onClick={retry} title="Alt + J">
+            Retry passage
+          </button>
+        )}
+        {missed.length > 0 && <button onClick={practiceMisses}>Practice mistakes ({missed.length})</button>}
         {previous.length > 0 && (
           <span className="comparison">
             <b>
@@ -380,7 +420,26 @@ export default function Results({
           </span>
         )}
       </div>
-      {heat && <Heat r={r} s={s} />}
+      {heat && (
+        <>
+          <div className="stroke-review">
+            <span>{r.buckets.reduce((n, b) => n + b.raw, 0)} keystrokes</span>
+            <span>{Math.round(r.wpm * 5)} correct characters/min</span>
+            {missed.length > 0 && (
+              <span>
+                Review{" "}
+                <b>
+                  {missed
+                    .slice(0, 6)
+                    .map((word) => Array.from(word).slice(0, 24).join(""))
+                    .join(" · ")}
+                </b>
+              </span>
+            )}
+          </div>
+          <Heat r={r} s={s} />
+        </>
+      )}
       <div className="actions flex justify-center gap-3">
         <button className="secondary" onClick={drill}>
           <AudioLines size={17} /> Practice weak keys

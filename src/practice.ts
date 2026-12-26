@@ -1,4 +1,5 @@
 import { Session, split, composing } from "./engine/session";
+import { accuracy, rate } from "./engine/metrics";
 import { corpus } from "./engine/corpus";
 import { systemMap } from "./engine/layout";
 import { sound } from "./audio";
@@ -50,6 +51,8 @@ export class Practice {
         : undefined,
     );
     this.input = find("textarea");
+    this.s.difficulty = this.s.zen ? "Normal" : prefs.difficulty;
+    this.s.lockWord = prefs.lockWord;
     this.progress = find("[data-progress]");
     this.wpm = find("[data-wpm]");
     this.foldCase = plainDrill(prefs);
@@ -149,7 +152,10 @@ export class Practice {
     }
     this.prefs = p;
     this.s.strict = p.strict;
+    this.s.lockWord = p.lockWord;
+    if (!p.lockWord) this.s.blocked = false;
     this.stream.configure(p);
+    this.tick();
   }
   private show = () => {
     document.body.classList.remove("typing");
@@ -319,10 +325,19 @@ export class Practice {
     };
     if (s.limit) set(this.progress, Math.ceil((s.limit - ms) / 1000) + "s");
     else if (s.zen) set(this.progress, s.completedWords + (s.completedWords === 1 ? " word" : " words"));
-    else if (this.prefs.mode === "Words" || this.prefs.mode === "Adaptive")
+    else if (this.prefs.mode === "Words" || this.prefs.mode === "Adaptive" || this.prefs.mode === "Drills")
       set(this.progress, s.wordsCompleted + " / " + this.prefs.count);
     else set(this.progress, Math.floor((s.index / s.target.length) * 100) + "%");
-    set(this.wpm, String(Math.round(s.liveWpm(ms))));
+    const unit = this.prefs.speedUnit;
+    const speed =
+      unit === "Accuracy"
+        ? accuracy(s.strokes.length, s.errors)
+        : unit === "Raw WPM"
+          ? rate(s.strokes.length, Math.max(ms, 1000))
+          : s.liveWpm(ms) * (unit === "CPM" ? 5 : 1);
+    set(this.wpm, String(Math.round(speed)) + (unit === "Accuracy" ? "%" : ""));
+    this.host.classList.toggle("blocked", s.blocked);
+    if (this.prefs.pace && !s.zen) this.stream.pace(ms);
     if (s.limit && ms >= s.limit && !s.finished) this.finish();
   };
   private finishing = false;

@@ -20,10 +20,14 @@ Start typing and the controls fade away. Your pace stays above the text, and the
 | Practice | What you can do |
 | --- | --- |
 | **Pick a pace** | Race the clock, choose a word count, or practice without a timer in Zen. |
+| **Build precision** | Start with keyboard row drills, follow a pace marker, or take an Expert or Master challenge. |
 | **Choose your text** | Choose from 2,000 English words, 54 passages and 66 code exercises in eight languages, or bring your own text. |
-| **Practice what trips you up** | Miss a word or phrase a few times and Adaptive brings it back. As you get it right, you see it less often. |
+| **Practice what trips you up** | Repeat a passage, practice just the missed words, or let Adaptive bring back difficult phrases. |
 | **Make it yours** | Switch between six themes, change the font and choose a keyboard layout that matches your own. |
 | **Review a test** | See how your speed changed, where mistakes happened, and which keys need attention. |
+
+**Alt + S** opens Settings. **Alt + Q** opens quick appearance. Press **Esc** to search commands.
+See the [practice and shortcut guide](docs/practice-guide.md) for training ideas, scoring and controls.
 
 <details>
   <summary><strong>See a sample 15-second report</strong></summary>

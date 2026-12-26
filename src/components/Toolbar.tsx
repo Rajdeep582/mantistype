@@ -1,5 +1,6 @@
 import {
   Timer,
+  Keyboard,
   WholeWord,
   Quote,
   AudioLines,
@@ -10,7 +11,16 @@ import {
   PenLine,
   Flag,
 } from "lucide-react";
-import { modes, durations, counts, lengths, languages, type Settings, type Mode } from "../settings";
+import {
+  modes,
+  durations,
+  counts,
+  lengths,
+  languages,
+  wordModes,
+  type Settings,
+  type Mode,
+} from "../settings";
 const icons = {
   Time: Timer,
   Words: WholeWord,
@@ -18,6 +28,7 @@ const icons = {
   Adaptive: AudioLines,
   Code: CodeXml,
   Zen: Free,
+  Drills: Keyboard,
   Custom: FilePenLine,
 };
 export function variant(mode: Mode) {
@@ -27,7 +38,7 @@ export function variant(mode: Mode) {
       ? "length"
       : mode === "Code"
         ? "language"
-        : mode === "Words" || mode === "Adaptive"
+        : mode === "Words" || mode === "Adaptive" || mode === "Drills"
           ? "count"
           : null;
 }
@@ -38,12 +49,18 @@ export function detail(s: Settings) {
     : s.mode === "Zen"
       ? "Guided"
       : "";
-  if (!["Time", "Words", "Adaptive", "Zen"].includes(s.mode)) return base;
+  const words = wordModes.includes(s.mode);
   return [
-    base,
-    s.dictionary !== "English" && s.dictionary,
-    s.punctuation && "punctuation",
-    s.numbers && "numbers",
+    s.mode === "Drills"
+      ? s.drill + " · " + s.count + " groups" + (s.drill.endsWith("row") ? " · " + s.layout : "")
+      : base,
+    words && s.dictionary !== "English" && s.dictionary,
+    words && s.punctuation && "punctuation",
+    words && s.numbers && "numbers",
+    words && s.symbols && "symbols",
+    words && s.capitals !== "Natural" && s.capitals,
+    s.mode !== "Zen" &&
+      (s.difficulty !== "Normal" ? s.difficulty : s.strict ? "Strict" : s.lockWord && "Correct words"),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -62,7 +79,8 @@ export function Toolbar({
   const key = variant(s.mode);
   const options =
     key === "duration" ? durations : key === "length" ? lengths : key === "language" ? languages : counts;
-  const activeExtra = s.mode === "Custom" || s.mode === "Zen";
+  const customLimit = (key === "duration" || key === "count") && !options.some((v) => v === s[key]);
+  const activeExtra = s.mode === "Custom" || s.mode === "Zen" || s.mode === "Drills";
   const Extra = activeExtra ? icons[s.mode] : Ellipsis;
   return (
     <nav className="toolbar" aria-label="Practice mode">
@@ -87,7 +105,7 @@ export function Toolbar({
           {activeExtra && <span>{s.mode}</span>}
         </button>
       </div>
-      <div className="options">
+      <div className={customLimit ? "options custom-limit" : "options"}>
         {key === "language" && (
           <select
             aria-label="Code language"
@@ -102,7 +120,7 @@ export function Toolbar({
           </select>
         )}
         {key ? (
-          options.map((v) => (
+          (customLimit ? [...options, s[key]] : options).map((v) => (
             <button
               key={v}
               title={v === "Bash" ? "Bash and Linux commands" : undefined}
