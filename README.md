@@ -26,6 +26,8 @@ Start typing and the controls fade away. Your pace stays above the text, and the
 | **Make it yours** | Switch between six themes, change the font and choose a keyboard layout that matches your own. |
 | **Review a test** | See how your speed changed, where mistakes happened, and which keys need attention. |
 
+**Leaderboard** sits beside Stats. Browse registered players by format and time period, then select a name to explore their records.
+
 **Alt + S** opens Settings. **Alt + Q** opens quick appearance. Press **Esc** to search commands.
 See the [practice and shortcut guide](docs/practice-guide.md) for training ideas, scoring and controls.
 
@@ -38,7 +40,9 @@ See the [practice and shortcut guide](docs/practice-guide.md) for training ideas
   </picture>
 </details>
 
-Every practice mode and the full test report are available to guests. Sign in to save your history, compare attempts, and track personal bests across devices.
+**Learn** brings together a guided course, weak-key review, speed workouts, books, coding and keypad practice. See the [studio guide](docs/learn.md) for a route through the exercises.
+
+Guests can practice and see their results immediately. Sign in for history, account sync, shared rooms and eligible public scores.
 
 ## Built with
 

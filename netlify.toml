@@ -9,3 +9,61 @@
   directory = "netlify/functions"
   node_bundler = "esbuild"
   external_node_modules = ["express", "express-rate-limit", "mongodb", "serverless-http"]
+
+[[redirects]]
+  from = "/settings"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/settings/"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/learn"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/learn/*"
+  to = "/index.html"
+  status = 200
+
+
+
+[[redirects]]
+  from = "/c/*"
+  to = "/index.html"
+  status = 200
+
+
+[[redirects]]
+  from = "/privacy"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/terms"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/account"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/account/"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/privacy/"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/terms/"
+  to = "/index.html"
+  status = 200

@@ -3,6 +3,7 @@ import { ArrowRight, Eye, EyeOff, Mail, LockKeyhole, UserRound } from "lucide-re
 import { signIn } from "../account";
 import type { Actions } from "./actions";
 import { saveAll } from "../history/db";
+import { passwordHint, passwordIssue, passwordMax, passwordMin } from "../password";
 
 export default function Auth({ a }: { a: Actions }) {
   const [register, mode] = useState(false);
@@ -37,13 +38,21 @@ export default function Auth({ a }: { a: Actions }) {
           Register
         </button>
       </div>
+      {!register && (
+        <a className="block my-4" href="/account">
+          Passkey or password recovery
+        </a>
+      )}
       <form
         method="post"
+        onInput={() => error && report("")}
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy) return;
           const fields = new FormData(e.currentTarget);
           const password = String(fields.get("password"));
+          const issue = register && passwordIssue(password);
+          if (issue) return report(issue);
           if (register && password !== fields.get("repeat")) return report("Passwords don’t match.");
           wait(true);
           report("");
@@ -56,7 +65,9 @@ export default function Auth({ a }: { a: Actions }) {
             if (save) {
               a.open(null);
               const ok = await saveAll([save], user.id);
-              a.notice(ok ? "Result saved to your account" : "Signed in. Unable to save this result.");
+              a.notice(
+                ok ? "Result saved in private history · unranked" : "Signed in. Unable to save this result.",
+              );
             }
           } catch (e) {
             report((e as Error).message);
@@ -104,9 +115,10 @@ export default function Auth({ a }: { a: Actions }) {
               name="password"
               aria-label="Password"
               type={visible ? "text" : "password"}
-              placeholder={register ? "At least 15 characters" : "Enter your password"}
-              minLength={register ? 15 : 1}
-              maxLength={128}
+              placeholder={register ? "Create a password" : "Enter your password"}
+              aria-describedby={register ? "password-hint" : undefined}
+              minLength={passwordMin}
+              maxLength={passwordMax * 2}
               autoComplete={register ? "new-password" : "current-password"}
               required
             />
@@ -118,6 +130,7 @@ export default function Auth({ a }: { a: Actions }) {
               {visible ? <EyeOff /> : <Eye />}
             </button>
           </div>
+          {register && <small id="password-hint">{passwordHint}</small>}
         </label>
         {register && (
           <label>
@@ -130,10 +143,13 @@ export default function Auth({ a }: { a: Actions }) {
                 placeholder="Repeat your password"
                 autoComplete="new-password"
                 required
-                maxLength={128}
+                maxLength={passwordMax * 2}
               />
             </div>
           </label>
+        )}
+        {register && (
+          <small>Your display name and score summaries will appear on the public leaderboard.</small>
         )}
         {error && <p role="alert">{error}</p>}
         <button className="primary" disabled={busy}>

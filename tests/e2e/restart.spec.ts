@@ -40,7 +40,7 @@ test("Tab + Enter restarts mid-test and from controls and dialogs", async ({ pag
   for (const shortcut of ["Alt+s", "Alt+h", "Escape"]) {
     await p.keyboard.type("a");
     await p.keyboard.press(shortcut);
-    await expect(p.locator("dialog")).toBeVisible();
+    await expect(p.locator(shortcut==="Alt+s"?".settings-page":"dialog")).toBeVisible();
     await chord(p);
     await ready(p);
   }

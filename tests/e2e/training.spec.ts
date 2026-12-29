@@ -4,7 +4,7 @@ import { accents, drills, speedUnits } from "../../src/settings";
 import { shortcuts, keyHint, type Shortcut } from "../../src/shortcuts";
 
 const by = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
-const field = (p: Page, name: string) => p.locator("dialog").getByLabel(name, { exact: true });
+const field = (p: Page, name: string) => p.locator("dialog, .settings-page").getByLabel(name, { exact: true });
 const stored = (p: Page) => p.evaluate(() => JSON.parse(localStorage.getItem("keyflow.settings")!));
 async function command(p: Page, text: string) {
   await p.keyboard.press("Escape");
@@ -36,7 +36,7 @@ test("quick appearance is minimal, settings navigation and browser Back preserve
   for (const accent of accents) await field(p, "Accent color").selectOption(accent);
   await by(p, "All settings").click();
   await expect(p.locator(".settings-page")).toBeVisible();
-  await expect(by(p, "Appearance")).toHaveAttribute("aria-current", "location");
+  await expect(p.getByRole("navigation",{name:"Settings sections"}).getByRole("button",{name:"Appearance"})).toHaveAttribute("aria-current", "location");
   await by(p, "Shortcuts").click();
   for (const key of Object.keys(shortcuts) as Shortcut[])
     await expect(p.locator(".key-list")).toContainText(keyHint(key));
@@ -45,7 +45,7 @@ test("quick appearance is minimal, settings navigation and browser Back preserve
   await expect(p.locator("[data-state=correct]")).toHaveCount(2);
   await p.goForward();
   await expect(field(p, "Typing font")).toHaveValue("Roboto Mono");
-  await by(p, "Close").click();
+  await by(p, "Back to practice").click();
   await p.keyboard.type("me");
   await expect(p.locator("[data-state=correct]")).toHaveCount(4);
   await p.reload();
@@ -83,7 +83,7 @@ test("drills, custom sizes, symbol and capitalization modifiers and retry", asyn
   await field(p, "Word count").fill("0");
   await field(p, "Word count").press("Enter");
   await expect(field(p, "Word count")).toHaveValue("17");
-  await by(p, "Close").click();
+  await by(p, "Back to practice").click();
   await expect(p.locator(".belt")).toContainText(/^[A-Z]/);
   const text = await p.locator(".belt").textContent();
   expect(text!.split(" ")).toHaveLength(17);
@@ -143,7 +143,7 @@ test("live metrics, paced practice, goals and commands", async ({ page: p }) => 
   for (const unit of speedUnits) {
     await p.keyboard.press("Alt+s");
     await field(p, "Live metric").selectOption(unit);
-    await by(p, "Close").click();
+    await by(p, "Back to practice").click();
     await p.keyboard.type("d");
     await expect(p.locator(".speed")).toContainText(unit === "Accuracy" ? "100%" : unit);
     await p.keyboard.press("Backspace");
@@ -170,12 +170,12 @@ test("all appearance and accessibility changes survive reload and do not distort
   ] as const) {
     await p.setViewportSize({ width, height });
     if (width <= 740) await field(p, "Jump to section").selectOption({ label: "Test configuration" });
-    expect(await p.locator("dialog").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(
+    expect(await p.locator(".settings-page").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(
       1,
     );
-    await expect(by(p, "Close")).toBeInViewport();
+    await expect(by(p, "Back to practice")).toBeInViewport();
   }
-  await by(p, "Close").click();
+  await by(p, "Back to practice").click();
   await p.reload();
   await expect(p.locator("html")).toHaveClass(/reduced/);
   await expect(p.locator(".stream")).toHaveCSS("letter-spacing", "3px");
@@ -209,7 +209,7 @@ test("palette jumps to a settings section, rejects invalid values, and keyboard 
   await p.keyboard.press("Escape");
   await p.locator("footer").getByRole("button", { name: "QWERTY" }).click();
   await expect(field(p, "Keyboard guide")).toBeInViewport();
-  await by(p, "Close").click();
+  await by(p, "Back to practice").click();
   await command(p, "custom text");
   await field(p, "Custom passage").fill("apple berry peach lime plum");
   await field(p, "Shuffle words").check();

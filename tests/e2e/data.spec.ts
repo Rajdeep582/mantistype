@@ -24,7 +24,7 @@ test("export, reset, reject an invalid backup and restore data", async ({ page: 
   await expect(p.locator("dialog")).toContainText("completed sessions");
   await button("Close").click();
   await button("Settings").click();
-  const input = p.locator("input[type=file]");
+  const input = p.locator("input[type=file]:not([accept^=audio])");
   await input.setInputFiles({
     name: "bad.json",
     mimeType: "application/json",
@@ -32,7 +32,8 @@ test("export, reset, reject an invalid backup and restore data", async ({ page: 
   });
   await expect(p.getByRole("alert")).toContainText("Invalid");
   await input.setInputFiles({ name: "valid.json", mimeType: "application/json", buffer: bytes });
-  await expect(p.locator("dialog")).toHaveCount(0);
+  await expect(p.locator(".settings-page")).toHaveCount(0);
+  await expect(p).toHaveURL(/\/$/);
   await p.reload();
   await button("Stats").click();
   await expect(p.locator(".past button")).toHaveCount(1);
@@ -47,7 +48,7 @@ test("a timed test starts on input and pauses in settings", async ({ page: p }) 
   await p.clock.fastForward(3000);
   await expect(p.locator("[data-progress]")).toHaveText("12s");
   await p.keyboard.press("Alt+s");
-  await expect(p.locator("dialog")).toBeVisible();
+  await expect(p.locator(".settings-page")).toBeVisible();
   await p.clock.fastForward(20000);
   await expect(p.locator("[data-progress]")).toHaveText("12s");
   await p.keyboard.press("Escape");

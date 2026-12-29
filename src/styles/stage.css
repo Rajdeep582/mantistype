@@ -1,7 +1,7 @@
 .stream {
   --line: 1.72em;
   position: relative;
-  height: calc(3 * var(--line));
+  height: calc(var(--passage-rows, 3) * var(--line));
   font-family: var(--typing-font, var(--mono));
   font-weight: 420;
   font-size: var(--size);
@@ -221,14 +221,14 @@ body:not(.typing) .caret {
 .stream {
   letter-spacing: var(--tracking);
 }
-[data-line="Compact"] .stream {
+[data-line="Compact"] :is(.stream, .studio .lesson-text) {
   --line: 1.43em;
 }
-[data-line="Relaxed"] .stream {
+[data-line="Relaxed"] :is(.stream, .studio .lesson-text) {
   --line: 1.9em;
 }
 @media (max-height: 740px) {
-  [data-line="Relaxed"] .stream {
+  [data-line="Relaxed"] :is(.stream, .studio .lesson-text) {
     --line: 1.65em;
   }
 }
@@ -238,7 +238,8 @@ body:not(.typing) .caret {
 .blind-keys .board .cap :is(.letter, .symbol) {
   visibility: hidden;
 }
-[data-feedback="Underline"] .belt [data-state="wrong"] {
+[data-feedback="Underline"] .belt [data-state="wrong"],
+[data-feedback="Underline"] .lesson-text .wrong {
   color: var(--legend);
 }
 .belt [data-state="pending"] {
@@ -278,3 +279,40 @@ body:not(.typing) .caret {
   color: var(--accent);
   margin-right: 8px;
 }
+
+.zone:not(.target, .down, .miss) .face {
+  fill: color-mix(in srgb, var(--zone) 22%, var(--key));
+}
+
+.palm {
+  fill: var(--accent);
+  opacity: 0.14;
+}
+.joint {
+  stroke: var(--accent);
+  opacity: 0.16;
+  transition: opacity 60ms;
+}
+.joint.reach {
+  opacity: 0.44;
+}
+.glow .caret {
+  filter: drop-shadow(0 0 5px var(--accent));
+}
+.trail .caret {
+  box-shadow: -0.15em 0 0.18em var(--accent);
+}
+.flip .stream {
+  color: var(--ink);
+}
+.flip .belt [data-state="correct"] {
+  color: var(--dim);
+}
+.wordBox .belt [data-state="current"] {
+  background: var(--tint);
+}
+.ligatures .studio .lesson-text {
+  font-variant-ligatures: common-ligatures contextual;
+}
+
+.keyboard.no-fingers :is(.palm,.joint,.outline,.finger,.home-arc) { display:none }

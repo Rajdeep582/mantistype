@@ -64,8 +64,10 @@ it.each(layouts)("maps %s physical keys and Shift", (name) => {
   expect(tables[name]).toHaveLength(47);
   expect(l.keys).toHaveLength(61);
   for (const c of "abcdefghijklmnopqrstuvwxyz") expect(l.chars.has(c)).toBeTruthy();
-  expect(l.chars.get("A")?.shift).toBe("ShiftRight");
-  expect(l.chars.get("L")?.shift).toBe("ShiftLeft");
+  for(const letter of "ABCDEFGHIJKLMNOPQRSTUVWXYZ"){
+    const cap = l.keys.find(k=>k.upper===letter)!;
+    expect(l.chars.get(letter)).toEqual({code:cap.code,shift:cap.finger<5?"ShiftRight":"ShiftLeft"});
+  }
   expect(l.chars.get(" ")?.code).toBe("Space");
   expect(l.keys.find((k) => k.code === "Space")?.finger).toBe(5);
 });

@@ -21,18 +21,24 @@ export function wordStats(target: string, strokes: Stroke[]) {
     counts.set(text, entry);
   };
   let previous = "",
-    last = -1;
-  for (const match of target.toLowerCase().matchAll(/[a-z]+/g)) {
-    const word = match[0],
-      start = match.index;
-    if (start + word.length > end) break;
+    index = 0;
+  const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+  for (const part of target.normalize("NFC").matchAll(/\s+|\S+/gu)) {
+    const word = part[0];
+    const size = Array.from(segmenter.segment(word)).length;
+    const start = index;
+    index += size;
+    if (index > end) break;
+    if (word === " ") continue;
+    if (size < 2 || word.length > 24 || /\s/u.test(word)) {
+      previous = "";
+      continue;
+    }
     let wrong = false;
-    for (let i = start; i < start + word.length; i++) wrong ||= missed.has(i);
-    if (word.length <= 24 && word.length >= 2) record(word, wrong);
-    if (previous && previous.length <= 24 && word.length <= 24 && start === last + 1 && target[last] === " ")
-      record(previous + " " + word, wrong || missed.has(last));
+    for (let i = start; i < index; i++) wrong ||= missed.has(i);
+    record(word, wrong);
+    if (previous) record(previous + " " + word, wrong || missed.has(start - 1));
     previous = word;
-    last = start + word.length;
   }
   return [...counts.values()]
     .sort((a, b) => b.misses - a.misses || a.text.localeCompare(b.text))

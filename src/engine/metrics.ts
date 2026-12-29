@@ -1,4 +1,5 @@
 export interface Stroke {
+  actual?: string;
   expected: string;
   down: number;
   up?: number;

@@ -1,0 +1,59 @@
+.insights {
+  margin: 1.25rem 0;
+  color: var(--dim);
+  font-size: 13px;
+  text-align: left;
+}
+.insights summary {
+  cursor: pointer;
+  color: var(--ink);
+}
+.insights p,
+.insights .insight-controls {
+  margin: 1rem 0;
+}
+.insights svg {
+  width: 100%;
+  max-height: 220px;
+}
+.insight-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+.insights select,
+.insights button {
+  color: var(--accent);
+  background: var(--panel);
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.insights input[type="range"] {
+  flex: 1;
+}
+.insights button[aria-pressed="false"] {
+  opacity: 0.5;
+}
+.insights a {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.replay {
+  font: 1.2rem / 1.8 var(--mono);
+  min-height: 3em;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.missed {
+  color: var(--error);
+}
+.finger-report {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+}
+.finger-report b {
+  color: var(--ink);
+  font-weight: 500;
+}

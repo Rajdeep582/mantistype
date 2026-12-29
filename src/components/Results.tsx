@@ -1,3 +1,6 @@
+import { keyHint } from "../shortcuts";
+import { Insights } from "../learn/Insights";
+import type { Stroke } from "../engine/metrics";
 import { timeline } from "../engine/metrics";
 import { recent } from "../history/db";
 import { label, summarize } from "../history/stats";
@@ -160,11 +163,12 @@ function Chart({ r, previous }: { r: Result; previous: Result[] }) {
     </section>
   );
 }
-const measures = ["Errors", "Latency", "Dwell"] as const;
+const measures = ["Errors", "Latency", "Dwell", "Flight"] as const;
 type Measure = (typeof measures)[number];
 function value(stat: Stat, m: Measure) {
   if (m === "Errors") return stat.errors;
   if (m === "Latency") return stat.intervals ? Math.round(stat.latency / stat.intervals) : null;
+  if (m === "Flight") return stat.flights ? Math.round(stat.flight / stat.flights) : null;
   return stat.releases ? Math.round(stat.dwell / stat.releases) : null;
 }
 function display(c: string) {
@@ -201,10 +205,12 @@ function Heat({ r, s }: { r: Result; s: Settings }) {
           row.intervals += stat.intervals;
           row.releases += stat.releases;
           row.dwell += stat.dwell;
+          row.flight += stat.flight;
+          row.flights += stat.flights;
           row.latency += stat.latency;
         }
       }
-      const max = Math.max(1, ...Array.from(scores.values(), (st) => value(st, measure) ?? 0));
+      const max = Math.max(1, ...Array.from(scores.values(), (st) => Math.abs(value(st, measure) ?? 0)));
       for (const [code, cap] of keyboard.caps) {
         const entry = scores.get(code);
         if (!entry) continue;
@@ -224,7 +230,7 @@ function Heat({ r, s }: { r: Result; s: Settings }) {
           "color-mix(in srgb," +
           color +
           " " +
-          (amount === null ? 0 : 6 + (amount / max) * 39) +
+          (amount === null || amount === 0 ? 0 : 6 + (Math.abs(amount) / max) * 39) +
           "%,var(--key))";
         if (pair) cap.classList.add("selected");
         cap.setAttribute("tabindex", "0");
@@ -274,6 +280,7 @@ function Heat({ r, s }: { r: Result; s: Settings }) {
           ))}
         </div>
       </div>
+      {measure === "Flight" && <p>Release to next press, in ms. Negative values mean the keys overlapped.</p>}
       <svg ref={board} className="keyboard" aria-label="Session heatmap" />
       <div className="weak flex justify-between">
         <span>
@@ -307,12 +314,14 @@ export default function Results({
   signedIn,
   retry,
   missed,
+  strokes,
   practiceMisses,
   failed,
 }: {
   failed: boolean;
   retry?: () => void;
   missed: string[];
+  strokes?: Stroke[];
   practiceMisses: () => void;
   r: Result;
   s: Settings;
@@ -351,7 +360,7 @@ export default function Results({
       </div>
       {failed && (
         <p className="failure" role="status">
-          {s.difficulty === "Master" ? "A key didn’t match." : "A word was submitted with a mistake."} This
+          {r.detail.endsWith("Master") ? "A key didn’t match." : "A word was submitted with a mistake."} This
           attempt won’t be saved.
         </p>
       )}
@@ -366,7 +375,12 @@ export default function Results({
         </div>
         <div>
           <dt>Accuracy</dt>
-          <dd>{Math.round(r.accuracy)}%</dd>
+          <dd>
+            {r.accuracy < 100 && r.accuracy >= 99.5
+              ? Math.floor(r.accuracy * 10) / 10
+              : Math.round(r.accuracy)}
+            %
+          </dd>
         </div>
         <div>
           <dt>Consistency</dt>
@@ -377,11 +391,11 @@ export default function Results({
           <dd>{(r.elapsed / 1000).toFixed(1)}s</dd>
         </div>
       </dl>
-      {s.pace || s.accuracyGoal || s.consistencyGoal ? (
+      {(s.pace && r.mode !== "Zen") || s.accuracyGoal || s.consistencyGoal ? (
         <fieldset className="goal-line" aria-label="Practice targets">
           {(
             [
-              [s.pace, r.wpm, "WPM"],
+              [r.mode === "Zen" ? 0 : s.pace, r.wpm, "WPM"],
               [s.accuracyGoal, r.accuracy, "% accuracy"],
               [s.consistencyGoal, r.consistency, "% consistency"],
             ] as const
@@ -403,8 +417,9 @@ export default function Results({
           <KeyboardIcon size={18} />
           Key heatmap <ChevronDown size={15} />
         </button>
+        {!heat && <small>{weak(r.stats, 1).join(" · ")}</small>}
         {retry && (
-          <button onClick={retry} title="Alt + J">
+          <button onClick={retry} title={keyHint("j")}>
             Retry passage
           </button>
         )}
@@ -440,6 +455,7 @@ export default function Results({
           <Heat r={r} s={s} />
         </>
       )}
+      <Insights r={r} s={s} strokes={strokes} shareable={signedIn && !failed} />
       <div className="actions flex justify-center gap-3">
         <button className="secondary" onClick={drill}>
           <AudioLines size={17} /> Practice weak keys

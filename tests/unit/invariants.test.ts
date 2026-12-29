@@ -191,10 +191,13 @@ it("skips after mistakes without inventing strokes, speed or credit for omitted 
   expect(s.liveWpm(1000)).toBe(60);
   expect(metrics(s.strokes, s.correct, 1000)).toMatchObject({ wpm: 60, raw: 96, errors: 3, accuracy: 62.5 });
 });
-it("skips whole words including the final word and remembers them for adaptive practice", () => {
+it("skips partially typed words including the final word and remembers them for adaptive practice", () => {
   const target = "quick brown fox";
   const s = new Session(target);
-  for (const key of "   ") s.type(key, "Space", s.strokes.length * 200);
+  for (const key of "   ") s.type(key,"Space",0);
+  expect(s.index).toBe(0);
+  expect(s.strokes).toHaveLength(0);
+  for (const key of "x   x   x ") s.type(key, "", s.strokes.length * 100);
   expect(s.finished).toBe(true);
   expect(s.index).toBe(target.length);
   const summary = analyze({
@@ -206,7 +209,7 @@ it("skips whole words including the final word and remembers them for adaptive p
     detail: "10",
     backspaces: 0,
   });
-  expect(summary).toMatchObject({ accuracy: 0, wpm: 0, raw: 36, errors: 3 });
+  expect(summary).toMatchObject({ accuracy: 0, wpm: 0, raw: 72, errors: 6 });
   expect(summary.recall?.filter((item) => !item.text.includes(" "))).toEqual(
     ["brown", "fox", "quick"].map((text) => ({ text, attempts: 1, misses: 1 })),
   );
@@ -214,11 +217,13 @@ it("skips whole words including the final word and remembers them for adaptive p
 });
 it("handles adjacent skips, ordinary spaces, indentation and word deletion", () => {
   const s = new Session("one two three!\n  four five");
-  for (const key of "one   ") s.type(key, "", s.strokes.length);
+  for (const key of "one   t   t ") s.type(key, "", s.strokes.length);
   expect(s.next).toBe("f");
   s.erase(true);
   expect(s.next).toBe("t");
   expect(s.index).toBe(8);
+  s.erase(false);
+  expect(s.buffer.join("")).toBe("one t");
   s.erase(false);
   expect(s.buffer.join("")).toBe("one ");
   for (const key of "two three!\n  four five") s.type(key, "", s.strokes.length);
@@ -227,15 +232,17 @@ it("handles adjacent skips, ordinary spaces, indentation and word deletion", () 
 });
 it("skips into fresh timed text and stops exactly at the deadline", () => {
   const s = new Session("orange", 1000, false, false, () => "apple pear");
-  s.type(" ", "Space", 50);
+  s.type("o","KeyO",50);
+  s.type(" ", "Space", 55);
   expect(s.next).toBe("a");
   expect(s.wordsCompleted).toBe(1);
+  s.type("a","KeyA",1048);
   s.type(" ", "Space", 1049);
   expect(s.next).toBe("p");
   s.type(" ", "Space", 1050);
   expect(s.next).toBe("p");
   expect(s.finished).toBe(true);
-  expect(s.strokes).toHaveLength(2);
+  expect(s.strokes).toHaveLength(4);
 });
 it("does not bypass strict correction or Zen with Space", () => {
   for (const s of [new Session("a b", 0, false, true), new Session("a b", 0, true)]) {

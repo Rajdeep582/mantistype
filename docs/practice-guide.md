@@ -2,7 +2,7 @@
 
 Start with the passage on the home screen. The first typed character starts the clock. Moving your pointer reveals the controls. Opening Settings pauses the test. Use **Esc**, the close button, or browser Back to return. Settings are saved in this browser. A reload starts a new exercise.
 
-**Quick appearance** opens from the theme name in the footer or **Alt + Q**. Pick a theme, accent, font and size, then follow **All settings** for everything else. **Alt + S** opens the full page directly.
+**Quick appearance** opens from the theme name in the footer or **Alt + Q**. Pick a theme, accent, font and size, then follow **All settings** for everything else. The gear in the navigation bar and **Alt + S** open **Settings** at `/settings`. Search by name or option, jump to a category, or select a heading to collapse its controls. Use **Back to practice** or **Esc** to return.
 
 <details>
 <summary>See the full Settings page</summary>
@@ -10,6 +10,8 @@ Start with the passage on the home screen. The first typed character starts the 
 ![Settings in Obsidian with the navigation, theme swatches, font preview and sizing controls](settings-obsidian.png)
 
 </details>
+
+**Learn** opens a separate [practice studio](learn.md) with a guided course, workouts, books and optional group practice. Use **Test** to return to the typing screen. Entering Learn leaves the current test.
 
 ## Choose a session
 
@@ -38,7 +40,7 @@ Custom text preserves line breaks and converts tabs to two spaces. Shuffling joi
 
 ## Difficulty and correction
 
-- **Normal** keeps the original behavior. An early Space skips the untyped portion of a word and moves to the next. Skipped letters are underlined. The press counts as one error and earns no speed credit. A single Backspace undoes that jump.
+- **Normal** lets you press Space after typing at least one character to skip the rest of the word. Extra spaces at the start of a word are ignored. A skip underlines the missed letters, counts as one error and earns no speed credit. Backspace undoes the jump.
 - **Require correct key** holds the caret until the expected character is entered. **Require correct word** lets you finish typing a word but blocks an incorrect submission until you fix it. These two Normal options are mutually exclusive.
 - **Expert** allows corrections inside the word. Crossing a word boundary with an error, skipping a word or ending a passage with an incorrect final word fails the challenge.
 - **Master** ends the attempt on the first mismatched character. Even the first key counts.
@@ -55,10 +57,25 @@ Under **Speed & statistics**, set a pace of up to 350 WPM and accuracy or consis
 - **Retry passage** repeats the current text. In continuous modes, new batches beyond that passage can differ.
 - **Practice mistakes** creates a custom exercise from up to 50 distinct missed tokens in order, including corrected mistakes. It preserves case and punctuation. These two shortcuts depend on the original passage in this tab and are unavailable for archived reports.
 - **Practice weak keys** builds an Adaptive exercise from that result.
+- **Detailed analysis** opens the speed series, hand and finger breakdown, and the current attempt’s replay. Flight measures the interval between releasing a key and pressing the next. Negative times mean the presses overlapped.
 - **Key heatmap** shows attempted characters, correct characters per minute, a preview of missed words when available, key timing, errors and slow pairs. Inspect keys with the pointer or keyboard.
 - **Stats** requires an account. Filter by mode and format, review best, average and lowest speed and time spent, or open a past test. Comparisons use up to three earlier tests of the same format. Difficulty and generated text options distinguish formats.
 
+## Accounts
+
+Choose **Sign in → Register** to save your progress. A new password needs 6–128 characters, including an uppercase letter, a number and a special character such as `!` or `#`. Spaces do not count as special characters. Existing accounts can keep using their current passwords.
+
+## Leaderboard and player profiles
+
+Open **Leaderboard** beside Stats. Guests can browse. Initially the board shows 30-second tests. Use the filters to change formats, inspect the monthly season, find a player or include unranked accounts. A check beside a player means their email was verified. Exact ties in WPM, accuracy and consistency share a place.
+
+Three eligible results in the selected period and format are required to rank. Scores can take 30 seconds to appear. Custom, partial, interrupted, imported and offline attempts stay personal. A test started before a fresh server prompt is available can also stay personal. Captured timing and bucket checks help screen results. They cannot establish who typed a passage. Results from before this change are preserved in personal history.
+
+**Account** lets you hide your public profile, choose a handle, change credentials, register a passkey, create a single-use recovery code, revoke devices or delete your account. Store recovery codes privately. Mail controls appear only when delivery is configured. Use **Profile → Public profile** to see your eligible records. Score links can be revoked separately.
+
 ## Customize the experience
+
+The switch beside the keyboard layout in the bottom left shows or hides the keyboard. **Alt + B** does the same. With the keyboard hidden, the passage moves to the center of the screen.
 
 | Settings section | Controls |
 | --- | --- |
@@ -73,6 +90,8 @@ Under **Speed & statistics**, set a pace of up to 350 WPM and accuracy or consis
 Guest results and practice suggestions work without an account. Saving a test can include timing, short key patterns and counts of words from built-in practice. The app does not put a copy of a custom passage into the result or settings. Short patterns can still expose parts of the text. Avoid sensitive material. Turn off **Save new results** for private practice.
 
 ## Keyboard shortcuts and commands
+
+The table lists default bindings. Change Alt combinations under **Studio preferences**. Choosing an occupied key swaps the bindings.
 
 Open the palette, type part of an action or option name, use ↑ and ↓ and press Enter. Esc closes it. Use the palette when your browser or operating system reserves a shortcut. Shortcuts that switch exercises start a new attempt.
 
@@ -89,11 +108,12 @@ Open the palette, type part of an action or option name, use ↑ and ↓ and pre
 | Alt + K / Alt + B | Cycle guide styles / hide or restore the keyboard |
 | Alt + M / Alt + F | Toggle sound / fullscreen |
 | Alt + H | Open stats or sign in |
+| Alt + L / Alt + X | Open Learn / finish a running test early as a personal result |
 | Space / Backspace | Submit or skip a word / undo a character or skip |
 | Ctrl, Command or Alt + Backspace | Erase a word |
 | Enter | Match a line break or start another test from a report when a control does not have focus |
 | Ctrl / Command + Enter | Start custom practice or finish Zen |
 
-Try **time 45**, **words 75**, **pace 80**, **accuracy 97**, **consistency 85** or **volume 40**. The last three take integer percentages. You can also search for a mode, language, quote length, drill, keyboard layout, difficulty, theme, font, size, setting switch or Settings section. Commands include About, Profile, Stats and context-specific actions for the current report and signed-in backups.
+Try **time 45**, **words 75**, **pace 80**, **accuracy 97**, **consistency 85** or **volume 40**. The last three take integer percentages. You can also search for a mode, language, quote length, drill, keyboard layout, difficulty, theme, font, size, setting switch or Settings section. Commands include About, Profile, Stats, Leaderboard and context-specific actions for the current report and signed-in backups.
 
 [Design decisions and research sources](training-design.md)

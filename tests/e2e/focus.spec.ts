@@ -82,7 +82,7 @@ test("Words and Adaptive accept capitals with strict correction on and preserve 
   await p.goto("/");
   await p.getByRole("button", { name: "Settings", exact: true }).click();
   await p.getByLabel("Require correct key").check();
-  await p.getByRole("button", { name: "Close", exact: true }).click();
+  await p.getByRole("button", { name: "Back to practice", exact: true }).click();
   for (const mode of ["Words", "Adaptive"]) {
     await p.getByRole("button", { name: mode, exact: true }).click();
     if (mode === "Words") await p.getByRole("button", { name: "10", exact: true }).click();

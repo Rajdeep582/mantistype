@@ -1,3 +1,4 @@
+import { glide } from "./motion";
 import type { Session } from "../engine/session";
 import type { Settings } from "../settings";
 
@@ -19,14 +20,9 @@ export class Stream {
   private first = 0;
   private end = 0;
   private pos: { col: number; row: number }[] = [];
-  private x = 0;
-  private y = 0;
-  private vx = 0;
-  private vy = 0;
-  private tx = 0;
-  private ty = 0;
-  private last = 0;
-  private frame = 0;
+  private caretRow = -1;
+  private caretColumn = 0;
+  private flash?: Animation;
   private wordStart = 0;
   private wordEnd = 0;
   private cell = 0;
@@ -38,6 +34,7 @@ export class Stream {
   private readonly block: boolean;
   private offset = 0;
   private observer: ResizeObserver;
+  private resizeFrame = 0;
   private reduced = matchMedia("(prefers-reduced-motion: reduce)");
   private dead = false;
   constructor(
@@ -57,22 +54,56 @@ export class Stream {
     this.track.append(this.belt, this.ghost, this.caret);
     host.replaceChildren(this.track, this.measure);
     this.configure(prefs);
-    this.observer = new ResizeObserver(this.reflow);
+    this.reflow();
+    // Row count changes the measured height. Keep writes outside observer delivery.
+    this.observer = new ResizeObserver(() => {
+      if (!this.resizeFrame)
+        this.resizeFrame = requestAnimationFrame(() => {
+          this.resizeFrame = 0;
+          this.reflow();
+        });
+    });
+    // Viewport events run before paint. Keep the observer for container and font changes.
+    window.addEventListener("resize", this.reflow);
     this.observer.observe(host);
     this.observer.observe(this.measure);
     document.fonts.addEventListener("loadingdone", this.reflow);
   }
   configure(p: Settings) {
-    const repaint = p.feedback !== this.prefs.feedback;
+    const repaint =
+      p.feedback !== this.prefs.feedback ||
+      p.motion !== this.prefs.motion ||
+      p.reduceMotion !== this.prefs.reduceMotion;
     this.prefs = p;
     this.caret.dataset.style = p.caret;
-    if (!p.pace) this.ghost.hidden = true;
+    if (!p.pace && !this.ghostBins.length) this.ghost.hidden = true;
     if (repaint) this.update(this.first, true);
   }
+  private ghostBins: number[] = [];
+  setGhost(bins: number[]) {
+    let n = 0;
+    this.ghostBins = bins.length ? [0, ...bins.map((v) => (n += v))] : [];
+    if (!bins.length) this.ghost.hidden = true;
+  }
   pace(ms: number) {
-    const at = Math.floor((ms * this.prefs.pace) / 12000);
+    const second = Math.floor(ms / 1000);
+    const start = this.ghostBins[second];
+    const at =
+      start !== undefined
+        ? Math.max(
+            0,
+            Math.floor(start + (((this.ghostBins[second + 1] ?? start) - start) * (ms % 1000)) / 1000),
+          )
+        : this.ghostBins.length
+          ? -1
+          : Math.floor((ms * this.prefs.pace) / 12000);
     const point = this.pos[at];
-    this.ghost.hidden = !ms || !point || point.row < this.offset || point.row > this.offset + 2;
+    this.ghost.hidden =
+      !ms ||
+      (!this.prefs.pace && !this.ghostBins.length) ||
+      !point ||
+      point.row < this.offset ||
+      point.row > this.offset + 2;
     if (!this.ghost.hidden && point) {
       this.ghost.style.transitionDuration = this.paceRow === point.row ? "" : "0s";
       this.paceRow = point.row;
@@ -92,8 +123,6 @@ export class Stream {
     this.cell = cell;
     this.columns = columns;
     this.height = bounds.height;
-    cancelAnimationFrame(this.frame);
-    this.frame = 0;
     this.pos = [];
     this.nodes.clear();
     this.first = this.end = 0;
@@ -143,6 +172,7 @@ export class Stream {
     }
     this.pos[text.length] = { row, col };
     this.pos.length = text.length + 1;
+    this.host.style.setProperty("--passage-rows", String(Math.min(3, row + 1)));
   }
   private left(row: number, col: number) {
     const used = this.block ? this.maxCol : this.rowWidths[row];
@@ -191,7 +221,7 @@ export class Stream {
     return true;
   }
   private lastIndex = 0;
-  update(from: number, instant = false, now = performance.now()) {
+  update(from: number, instant = false) {
     if (!this.columns) return;
     const s = this.s,
       i = s.index;
@@ -249,41 +279,28 @@ export class Stream {
       this.offset = scroll;
       this.track.style.transform = "translate3d(0," + -scroll * this.height + "px,0)";
     }
-    this.tx = this.left(p.row, p.col);
-    this.ty = p.row * this.height;
-    if (snap || this.ty !== this.y || Math.abs(this.tx - this.x) > this.cell * 4) {
-      this.x = this.tx;
-      this.y = this.ty;
-      this.vx = this.vy = 0;
-    }
-    // We're already in the shared paint callback. Apply the first step before this frame is painted.
-    if (this.frame) cancelAnimationFrame(this.frame);
-    this.draw(now);
+    // A wrap or skip must not sweep the caret backwards across the passage.
+    const jump = this.caretRow !== p.row || Math.abs(p.col - this.caretColumn) > 4;
+    // The track owns vertical motion. A second paint in the resize frame may
+    // restore the horizontal transition before the new row has been painted.
+    // Keep the row outside that transition so it can never interpolate stale Y.
+    if (instant || this.caretRow !== p.row) this.caret.style.translate = "0 " + p.row * this.height + "px";
+    glide(this.caret, this.left(p.row, p.col), 0, this.prefs.motion, snap || jump);
+    this.caretRow = p.row;
+    this.caretColumn = p.col;
   }
-  private draw = (now: number) => {
-    this.frame = 0;
-    const dt = Math.max(0.001, Math.min(0.024, (now - this.last) / 1000 || 0.016)),
-      k = this.prefs.motion === "Fluid" ? 85 : 150;
-    this.last = now;
-    [this.x, this.vx] = advance(this.x, this.vx, this.tx, dt, k);
-    [this.y, this.vy] = advance(this.y, this.vy, this.ty, dt, k);
-    if (Math.abs(this.tx - this.x) + Math.abs(this.ty - this.y) < 0.04) {
-      this.x = this.tx;
-      this.y = this.ty;
-      this.vx = this.vy = 0;
-    } else this.frame = requestAnimationFrame(this.draw);
-    this.caret.style.transform = "translate3d(" + this.x + "px," + this.y + "px,0)";
-  };
   error() {
     if (!this.reduced.matches && !this.prefs.reduceMotion && this.prefs.feedback !== "Word") {
-      for (const animation of this.caret.getAnimations()) animation.cancel();
-      this.caret.animate([{ background: "var(--error)" }, { background: "var(--accent)" }], 170);
+      this.flash?.cancel();
+      this.flash = this.caret.animate([{ background: "var(--error)" }, { background: "var(--accent)" }], 170);
     }
   }
   destroy() {
     this.dead = true;
     this.observer.disconnect();
+    window.removeEventListener("resize", this.reflow);
+    cancelAnimationFrame(this.resizeFrame);
     document.fonts.removeEventListener("loadingdone", this.reflow);
-    cancelAnimationFrame(this.frame);
+    this.flash?.cancel();
   }
 }

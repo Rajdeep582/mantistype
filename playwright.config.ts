@@ -2,9 +2,12 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "tests/e2e",
   use: { baseURL: "http://127.0.0.1:4175", viewport: { width: 1440, height: 900 } },
-  projects: ["chromium", "firefox", "webkit"].map((browserName) => ({
+  projects: ["chromium", "firefox", "webkit"].map((browserName, i) => ({
     name: browserName,
-    use: { browserName: browserName as "chromium" | "firefox" | "webkit" },
+    use: {
+      baseURL: `http://127.0.0.1:${4175 + i}`,
+      browserName: browserName as "chromium" | "firefox" | "webkit",
+    },
   })),
   webServer: {
     command: "node scripts/test-server.ts",

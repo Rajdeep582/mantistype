@@ -1,9 +1,12 @@
+import { Loading } from "./Loading";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { ChevronRight, Pencil, Check, Trophy, UserRound, LogOut } from "lucide-react";
 import type { Actions } from "./actions";
 import { editAccount, signOut } from "../account";
 import { history, fetchResult } from "../history/db";
 import type { Result } from "../history/analyze";
+import { download, restore } from "../history/backup";
+import { Trends } from "./Trends";
 import { summarize, duration, groups, label, legacy } from "../history/stats";
 import { modes, type Mode } from "../settings";
 
@@ -33,7 +36,14 @@ function Profile({ a }: { a: Actions }) {
       >
         <label>
           Display name
-          <input name="name" required defaultValue={displayName} maxLength={32} placeholder="Typist" />
+          <input
+            name="name"
+            pattern={".*\\S.*"}
+            required
+            defaultValue={displayName}
+            maxLength={32}
+            placeholder="Typist"
+          />
         </label>
         <label>
           WPM goal
@@ -41,7 +51,7 @@ function Profile({ a }: { a: Actions }) {
             name="goal"
             defaultValue={goal || ""}
             type="number"
-            min={1}
+            min={0}
             max={500}
             placeholder="Optional"
           />
@@ -62,6 +72,7 @@ function Profile({ a }: { a: Actions }) {
       </div>
       <div>
         <strong>{displayName || "Typist"}</strong>
+        <a href="/account">Account & privacy →</a>
         <small>Signed in{goal ? " · Goal " + goal + " WPM" : ""}</small>
       </div>
       <button className="edit-name" onClick={() => edit(true)} aria-label="Edit profile" title="Edit profile">
@@ -145,7 +156,10 @@ export function Dashboard({ a }: { a: Actions }) {
       report((e as Error).message);
     }
   }
-  const ranked = useMemo(() => rows?.filter((r) => !legacy(r)) ?? [], [rows]);
+  const ranked = useMemo(
+    () => rows?.filter((r) => !legacy(r) && !r.detail.endsWith(" · partial")) ?? [],
+    [rows],
+  );
   const byMode = useMemo(
     () => (mode ? (rows ?? []).filter((r) => r.mode === mode) : (rows ?? [])),
     [rows, mode],
@@ -156,7 +170,7 @@ export function Dashboard({ a }: { a: Actions }) {
   );
   const records = a.panel === "Profile";
   const scored = useMemo(
-    () => (records ? ranked : filtered.filter((r) => !legacy(r))),
+    () => (records ? ranked : filtered.filter((r) => !legacy(r) && !r.detail.endsWith(" · partial"))),
     [records, ranked, filtered],
   );
   const totals = useMemo(() => summarize(scored), [scored]);
@@ -178,12 +192,41 @@ export function Dashboard({ a }: { a: Actions }) {
           <button aria-pressed={!records} onClick={() => a.open("History")}>
             History
           </button>
+          <button onClick={() => a.open("Public profile")}>Public profile</button>
         </div>
       </div>
+      <details className="insights">
+        <summary>Backup & import</summary>
+        <div className="insight-controls">
+          <button onClick={() => void download(a.s).catch(() => report("Backup unavailable."))}>
+            Export JSON
+          </button>
+          <label>
+            Import private history{" "}
+            <input
+              type="file"
+              accept=".json"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (!f) return;
+                try {
+                  const data = await restore(f);
+                  if (!data.saved) throw Error();
+                  set(await history());
+                  a.notice("History imported");
+                } catch {
+                  a.notice("Could not import backup.");
+                }
+              }}
+            />
+          </label>
+        </div>
+      </details>
       {problem ? (
         <p role="alert">{problem}</p>
       ) : !rows ? (
-        <p>Loading history…</p>
+        <Loading>Loading history…</Loading>
       ) : !rows.length ? (
         <p className="empty-stats">
           Your completed sessions will appear here.{" "}
@@ -191,6 +234,7 @@ export function Dashboard({ a }: { a: Actions }) {
         </p>
       ) : (
         <>
+          {!records && <Trends s={a.s} rows={rows} subset={filtered} update={set} />}
           {!records && (
             <div className="stats-filters">
               <select
@@ -318,7 +362,10 @@ export function Dashboard({ a }: { a: Actions }) {
             </>
           )}
           {(records ? ranked.length !== rows.length : n !== filtered.length) && (
-            <p>Earlier free typing sessions are available in History and excluded from records.</p>
+            <p>
+              Partial tests and earlier free typing sessions are available in History and excluded from
+              records.
+            </p>
           )}
         </>
       )}

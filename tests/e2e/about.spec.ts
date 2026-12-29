@@ -44,7 +44,10 @@ test("About fits the signed-in header, follows all themes and respects reduced m
     await p.setViewportSize({ width, height: 740 });
     const gap = await p.locator("header").evaluate((el) => {
       const rect = (selector: string) => el.querySelector(selector)!.getBoundingClientRect();
-      return Math.min(rect(".tools").left - rect(".brand").right, innerWidth - rect(".tools").right);
+      return Math.min(
+        Math.max(rect(".tools").left - rect(".brand").right, rect(".tools").top - rect(".brand").bottom),
+        innerWidth - rect(".tools").right,
+      );
     });
     expect(gap, "header at " + width).toBeGreaterThan(0);
   }
@@ -52,7 +55,7 @@ test("About fits the signed-in header, follows all themes and respects reduced m
   for (const theme of themes) {
     await click("Settings");
     await p.locator(".theme-grid").getByRole("button", { name: theme }).click();
-    await click("Close");
+    await click("Back to practice");
     await click("About");
     await expect(p.locator("html")).toHaveAttribute("data-theme", theme);
     await expect(p.locator(".signature")).toBeInViewport();

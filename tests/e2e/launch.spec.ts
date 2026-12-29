@@ -52,6 +52,7 @@ test("centers every practice line, keeps the caret aligned and preserves space o
         lower: rect(".keyboard").top - field.bottom,
         top: rect(".brand-mark").top,
         headerWidth: rect("header").width,
+        stacked:rect(".tools").top>rect(".brand").bottom,
         aligned: Math.abs(
           rect(".brand").top + rect(".brand").height / 2 - rect(".tools").top - rect(".tools").height / 2,
         ),
@@ -64,9 +65,10 @@ test("centers every practice line, keeps the caret aligned and preserves space o
     expect(result.upper).toBeGreaterThan(40);
     expect(result.lower).toBeGreaterThan(25);
     expect(result.headerWidth).toBeLessThanOrEqual(1320);
-    expect(result.aligned).toBeLessThan(1);
+    if(!result.stacked)expect(result.aligned).toBeLessThan(1);
+    else expect(width).toBeLessThanOrEqual(940);
     if (width > 640) expect(result.top).toBeGreaterThanOrEqual(height >= 768 ? 30 : 16);
-    expect(result.overlap).toBeLessThan(0);
+    if(!result.stacked)expect(result.overlap).toBeLessThan(0);
   }
 });
 
@@ -85,7 +87,7 @@ test("turning off history during an attempt preserves old scores and skips the n
   await p.keyboard.type("a");
   await p.keyboard.press("Alt+s");
   await p.getByLabel("Save new results").uncheck();
-  await button("Close").click();
+  await button("Back to practice").click();
   await p.keyboard.type("xz");
   await expect(p.locator("dd").nth(2)).toHaveText("33%");
   await p.reload();
@@ -111,7 +113,7 @@ test("a failed panel download offers a working recovery action", async ({ browse
     await expect(reload).toBeVisible();
     await p.unroute("**/Panels-*.js");
     await reload.click();
-    await p.getByRole("button", { name: "Settings", exact: true }).click();
+    await expect(p).toHaveURL(/\/settings/);
     await expect(p.getByLabel("Save new results")).toBeVisible();
   } finally {
     await context.close();

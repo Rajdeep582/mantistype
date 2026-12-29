@@ -37,14 +37,14 @@ export const result = z.object({
   accuracy: percent,
   consistency: percent,
   errors: count,
-  buckets: z.array(bucket).check(z.minLength(1)),
-  stats: z.array(stat),
+  buckets: z.array(bucket).check(z.minLength(1), z.maxLength(86400)),
+  stats: z.array(stat).check(z.maxLength(20000)),
   recall: z.optional(
     z
       .array(
         z
           .object({
-            text: z.string().check(z.regex(/^[a-z]{1,24}( [a-z]{1,24})?$/)),
+            text: z.string().check(z.regex(/^[^\s\p{Cc}]{1,24}( [^\s\p{Cc}]{1,24})?$/u)),
             attempts: z.int().check(z.minimum(1), z.maximum(1000000)),
             misses: z.int().check(z.minimum(0), z.maximum(1000000)),
           })

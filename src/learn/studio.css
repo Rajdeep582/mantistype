@@ -1,0 +1,852 @@
+.studio {
+  --studio-bar: clamp(102px, 12vh, 132px);
+  max-width: 1860px;
+  margin: auto;
+  padding: 0 clamp(22px, 5vw, 94px);
+  color: var(--ink);
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.studio .line,
+.studio footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.studio > header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg);
+  width: min(100%, 1320px);
+  margin-inline: auto;
+}
+.studio > header .tools a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  height: 40px;
+  width: auto;
+  padding: 0 10px;
+  gap: 6px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--dim);
+}
+.studio > header .tools a svg {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+  stroke-width: 1.8;
+}
+.studio > header .tools a.settings-link {
+  width: 40px;
+  padding: 0;
+}
+.studio > header .tools a:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.studio > header .tools a[aria-current="page"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.studio > header .tools .account-toggle span {
+  max-width: 125px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio .brand {
+  color: var(--ink);
+}
+.studio .rank-back,
+.studio .book-heading {
+  position: sticky;
+  top: var(--studio-bar);
+  z-index: 3;
+  background: var(--bg);
+  width: 100%;
+  padding-block: 6px;
+}
+.studio .book-heading h3 {
+  margin: 0;
+}
+.studio :is(input, select, summary, button, a) {
+  scroll-margin-top: calc(var(--studio-bar) + 60px);
+}
+.studio > footer {
+  width: min(100%, 1320px);
+  margin: auto auto 0;
+  padding-top: 2.5rem;
+  font-size: 13px;
+  color: var(--dim);
+  justify-content: center;
+  gap: clamp(14px, 2vw, 30px);
+}
+.studio a:hover,
+.studio summary:hover,
+.studio button:not(.primary):enabled:hover {
+  color: var(--accent);
+}
+.studio :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.studio .learn-shell {
+  display: grid;
+  grid-template-columns: 165px minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 76px);
+  width: min(100%, 1140px);
+  margin: clamp(16px, 2.8vh, 36px) auto 0;
+  padding-bottom: 3rem;
+}
+.studio nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  position: sticky;
+  top: calc(var(--studio-bar) + 12px);
+  align-self: start;
+  color: var(--dim);
+}
+.studio nav a,
+.studio button:not(.primary) {
+  border-radius: 9px;
+  padding: 9px 13px;
+}
+.studio [aria-current="page"],
+.studio [aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  color: var(--accent);
+}
+.studio h2 {
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 550;
+  line-height: 1.25;
+  letter-spacing: -0.045em;
+  margin: 1.4rem 0 0.8rem;
+}
+.studio h3,
+.studio summary {
+  font-size: 16px;
+  font-weight: 510;
+  letter-spacing: -0.02em;
+}
+.studio h3 {
+  margin: 1.4rem 0 0.5rem;
+}
+.studio small,
+.studio p,
+.studio figcaption {
+  font-size: 13px;
+  color: var(--dim);
+  font-weight: 400;
+  line-height: 1.65;
+}
+.studio p {
+  margin: 0.7rem 0 1.3rem;
+  max-width: 70ch;
+}
+.studio input:not([type="checkbox"]),
+.studio textarea,
+.studio select {
+  background: var(--panel);
+  border-radius: 8px;
+  max-width: 100%;
+  padding: 8px 12px;
+  color: var(--ink);
+  border: 1px solid var(--border);
+}
+.studio input[type="number"] {
+  width: 88px;
+}
+.studio input,
+.studio progress {
+  accent-color: var(--accent);
+}
+.studio textarea:not(.lesson-input) {
+  width: 100%;
+  margin: 10px 0;
+  font-family: var(--mono);
+}
+.studio .line {
+  margin: 0.7rem 0;
+  gap: 0.75rem;
+}
+.studio .line.top {
+  justify-content: space-between;
+  margin-top: 0;
+}
+.studio .top small,
+.studio .units b {
+  font: 500 12px var(--mono);
+  color: var(--accent);
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+}
+.studio details:not(.insights) {
+  border-bottom: 1px solid var(--border);
+  padding: 1rem 0;
+}
+.studio summary {
+  cursor: pointer;
+}
+.studio .units summary {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.studio .units summary small {
+  margin-left: auto;
+}
+.studio .units summary:after {
+  content: "+";
+  color: var(--dim);
+}
+.studio .units details[open] summary:after {
+  content: "−";
+}
+.studio .controls summary {
+  color: var(--dim);
+  font-size: 14px;
+}
+.studio .tiles,
+.studio .control-grid,
+.studio .posture,
+.studio .key-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 10px;
+  margin: 20px 0;
+}
+.studio .control-grid label,
+.studio button.launch {
+  background: var(--panel);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  padding: 17px 18px;
+  min-width: 0;
+}
+.studio .control-grid label {
+  background: none;
+  padding: 4px 0;
+  color: var(--dim);
+  font-size: 13px;
+}
+.studio .controls fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin-top: 1.25rem;
+}
+.studio .controls legend {
+  color: var(--ink);
+  font-weight: 520;
+  font-size: 14px;
+}
+.studio .controls summary:hover, .studio .controls summary:focus-visible {
+  color: var(--accent);
+}
+.studio .control-grid {
+  column-gap: 30px;
+  row-gap: 4px;
+  margin: 8px 0 0;
+}
+.studio .control-grid label {
+  gap: 8px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.studio .control-grid label:focus-within {
+  color: var(--ink);
+}
+.studio .control-grid input[type=checkbox] {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  cursor: pointer;
+}
+.studio .launch span {
+  overflow-wrap: anywhere;
+}
+.studio .launch small {
+  display: block;
+  margin-top: 5px;
+}
+.studio .launch:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.studio .posture {
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+}
+.studio .posture svg {
+  color: var(--accent);
+  width: 100%;
+  max-width: 174px;
+  margin: 0 auto 10px;
+}
+.studio .key-grid {
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 5px;
+}
+.studio .key-grid button {
+  padding-inline: 6px;
+  font: 16px var(--mono);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.studio progress {
+  height: 5px;
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.studio .big-count {
+  font: clamp(25px, 5vw, 52px) var(--mono);
+  color: var(--accent);
+  margin: 1.5rem 0;
+}
+.studio .single {
+  width: min(100%, 850px);
+  margin: clamp(16px, 2.8vh, 36px) auto 0;
+  padding-bottom: 3rem;
+}
+.studio .lesson-summary {
+  width: min(100%, 940px);
+  margin: clamp(14px, 3vh, 36px) auto 0;
+  padding-bottom: 3rem;
+}
+.studio .trainer {
+  width: min(100%, 1320px);
+  flex: 1;
+  min-height: 0;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: clamp(6px, 1.25vh, 14px);
+  padding-block: clamp(4px, 1vh, 12px);
+}
+.studio .trainer-head,
+.studio .trainer > progress,
+.studio .trainer-hint,
+.studio .trainer > .opponents,
+.studio .lesson-frame,
+.studio .trainer .entry {
+  width: min(100%, calc(var(--text-scale, 1) * min(100%, clamp(920px, 67vw, 1160px))));
+}
+.studio .trainer-head {
+  margin: 0;
+}
+.studio .trainer-hint,
+.studio .trainer > .opponents {
+  margin: 0;
+  max-width: none;
+}
+.studio .trainer > .opponents:empty {
+  display: none;
+}
+.studio .trainer output {
+  margin-left: auto;
+  font: 14px var(--mono);
+  color: var(--accent);
+}
+.studio .trainer h3 {
+  margin: 0;
+}
+.studio .trainer .board {
+  margin-bottom: clamp(4px, 1vh, 10px);
+}
+.studio .trainer-controls {
+  justify-content: center;
+  margin: 0;
+  gap: 8px;
+}
+.studio .trainer-controls button:not(.primary):not([aria-pressed="true"]) {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  min-height: 36px;
+  padding: 0 13px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.studio .trainer-controls button[aria-pressed="true"] {
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  min-height: 36px;
+  padding: 0 13px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.studio .trainer-controls small {
+  font-size: 12px;
+  color: var(--dim);
+  margin-left: 6px;
+}
+.studio [hidden] {
+  display: none !important;
+}
+.studio .lesson-frame {
+  overflow: hidden;
+  flex: none;
+  margin: auto 0 0;
+  padding-top: clamp(4px, 1vh, 16px);
+}
+.studio .lesson-text,
+.studio .entry {
+  --line: var(--lesson-leading, 1.72em);
+  position: relative;
+  height: calc(var(--passage-rows, 3) * var(--line));
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--reading, var(--typing-font, var(--mono))), "Noto Sans Devanagari", monospace;
+  font-weight: 420;
+  font-size: calc(var(--size, 28px) * var(--lesson-zoom, 1));
+  line-height: var(--line);
+  letter-spacing: var(--tracking, 0px);
+  font-variant-ligatures: none;
+  color: var(--dim);
+  cursor: text;
+  user-select: none;
+}
+.studio .lesson-text.centered {
+  text-align: center;
+  height: auto;
+  min-height: var(--line);
+  max-height: calc(var(--passage-rows, 3) * var(--line));
+  padding-inline: 2px;
+}
+.studio .trainer.started .lesson-caret {
+  animation: none;
+}
+.studio .tape {
+  height: var(--line);
+  white-space: pre;
+  overflow: visible;
+  width: 100%;
+}
+.studio .entry {
+  height: 4.8em;
+  font-size: 1.25em;
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 12px;
+  color: var(--ink);
+  user-select: text;
+}
+.studio .lesson-input {
+  top: 0;
+  left: 0;
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0 !important;
+  resize: none;
+}
+.studio .lesson-text .right {
+  color: var(--ink);
+}
+.studio .lesson-text .wrong {
+  position: relative;
+  color: var(--error);
+}
+.studio .lesson-text .wrong::after {
+  content: "";
+  position: absolute;
+  bottom: 0.13em;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--error);
+}
+.studio .lesson-text .syntax {
+  color: color-mix(in srgb, var(--accent) 65%, var(--dim));
+}
+.studio .lesson-caret {
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.studio .lesson-text .here {
+  color: var(--legend);
+}
+.studio .coach {
+  font: 14px var(--mono);
+  color: var(--accent);
+  text-align: center;
+  min-height: 1.7em;
+  margin-top: auto;
+}
+.studio .home-arc {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 3 5;
+  fill: none;
+}
+.studio .pad,
+.studio .navpad {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  max-width: 300px;
+  margin: auto;
+}
+.studio .navpad {
+  grid-template-columns: repeat(4, 1fr);
+  max-width: 360px;
+}
+.studio kbd {
+  background: var(--panel);
+  font: 20px var(--mono);
+  padding: 12px;
+  border-radius: 8px;
+  text-align: center;
+}
+.studio .lit,
+.studio .pulse {
+  background: var(--accent);
+  color: var(--on);
+}
+.studio .pulse {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  opacity: 0;
+}
+.studio .game {
+  font: 24px var(--mono);
+  color: var(--accent);
+  text-align: center;
+}
+.studio .line button.primary {
+  min-height: 40px;
+  padding: 0 18px;
+}
+.studio .line > button:not(.primary):not(.launch),
+.studio .single > a[href="/#signin"] {
+  min-height: 40px;
+}
+.studio .single > a[href="/#signin"] {
+  display: inline-flex;
+  align-items: center;
+  margin: 12px 0;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font-weight: 500;
+}
+.studio .book-heading > button {
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.studio .line.top + details + .studio-section > .line button:not(.primary) {
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.studio .Cascade {
+  height: 124px;
+  border-bottom: 2px solid var(--error);
+}
+.studio .game-word {
+  display: block;
+}
+@media (max-height: 850px) {
+  .studio {
+    --studio-bar: clamp(91px, 12vh, 102px);
+  }
+}
+@media (max-height: 740px) {
+  .studio {
+    --studio-bar: clamp(76px, 11.8vh, 88px);
+  }
+  .studio .lesson-text {
+    --lesson-leading: 1.55em;
+  }
+}
+@media (max-height: 620px) {
+  .studio {
+    --studio-bar: 68px;
+  }
+  .studio .lesson-text {
+    font-size: min(calc(var(--size, 28px) * var(--lesson-zoom, 1)), 4.7vh);
+  }
+}
+@media (max-width: 955px) {
+  .studio {
+    padding-inline: 4vw;
+  }
+}
+@media (max-width: 760px) {
+  .studio .book-heading {
+    top: calc(var(--studio-bar) + 46px);
+  }
+  .studio .book-heading h3 {
+    margin: 0;
+  }
+  .studio .learn-shell {
+    display: block;
+    margin-top: 18px;
+  }
+  .studio nav {
+    z-index: 4;
+    top: var(--studio-bar);
+    background: var(--bg);
+    flex-direction: row;
+    overflow: auto;
+    white-space: nowrap;
+    margin-bottom: 22px;
+  }
+  .studio .posture {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .studio {
+    --studio-bar: 83px;
+    padding-inline: 5vw;
+  }
+  .studio > header .tools a {
+    height: 36px;
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .studio > header .tools a.settings-link {
+    width: 34px;
+    padding: 0;
+  }
+  .studio > header .tools a svg {
+    width: 18px;
+    height: 18px;
+  }
+  .studio .lesson-text {
+    font-size: clamp(16px, calc(var(--size, 28px) * var(--lesson-zoom, 1) * 0.73), 26px);
+  }
+  .studio .trainer-controls button {
+    padding-inline: 11px;
+  }
+  .studio .trainer-controls small {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+  }
+}
+@media (max-width: 480px) {
+  .studio > header .tools a {
+    width: 38px;
+    padding-inline: 0;
+  }
+  .studio > header .tools a span {
+    display: none;
+  }
+}
+@media print {
+  .studio header,
+  .studio footer,
+  .studio button,
+  .studio .insights {
+    display: none;
+  }
+  .studio * {
+    color: black !important;
+  }
+}
+
+.studio .lesson-text {
+  font-family: var(--reading, var(--typing-font, var(--mono))), "Noto Sans Devanagari", monospace;
+}
+.studio footer {
+  position: static;
+}
+.studio a {
+  color: inherit;
+}
+
+.studio .lesson-text .ahead {
+  background: var(--tint);
+  color: var(--ink);
+}
+.studio .lesson-text .dimmed {
+  opacity: 0.4;
+}
+.studio .lesson-text.paragraph {
+  height: min(50vh, 16em);
+}
+.studio .lesson-frame:has(.paragraph) {
+  margin: 1rem 0;
+}
+
+.studio :is(a, summary, .launch) {
+  transition:
+    color 150ms,
+    background-color 150ms,
+    box-shadow 150ms;
+}
+.studio .launch:disabled:hover {
+  box-shadow: none;
+}
+.studio nav .upcoming {
+  opacity: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: 7px;
+  padding: 9px 5px 9px 13px;
+  color: color-mix(in srgb, var(--dim) 75%, var(--bg));
+  cursor: default;
+  user-select: none;
+}
+.studio nav .upcoming small {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--dim);
+  white-space: nowrap;
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: var(--panel);
+}
+.studio .posture .context {
+  opacity: 0.55;
+}
+.studio .posture .cue {
+  stroke-dasharray: 4 5;
+  animation: reveal 250ms 125ms backwards;
+}
+.studio .home-hint {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.studio .home-hint kbd {
+  font-size: 13px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  color: var(--ink);
+}
+.studio .workspace,
+.studio .studio-section {
+  min-width: 0;
+}
+.studio .launch code {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.studio .trainer .game-word {
+  transition: transform 50ms linear;
+}
+.studio .navpad kbd {
+  padding: 10px 2px;
+  font-size: clamp(10px, 3vw, 15px);
+}
+.studio .control-grid :is(select, input) {
+  max-width: 50%;
+}
+.studio .line > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.studio .line output {
+  overflow-wrap: anywhere;
+}
+.studio .line .pulse {
+  min-width: 10px;
+}
+@media (min-width: 761px) {
+  .studio nav {
+    max-height: calc(100svh - var(--studio-bar) - 24px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+@media (max-width: 760px) {
+  .studio .posture {
+    gap: 22px;
+  }
+  .studio .posture svg {
+    max-width: 156px;
+  }
+  .studio .trainer-head {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 10px;
+  }
+  .studio .trainer-head h3 {
+    overflow-wrap: anywhere;
+  }
+  .studio .trainer-head .pulse { justify-self: center; }
+  .studio .trainer output {
+    margin: 0;
+    font-size: 13px;
+  }
+  .studio .trainer-controls button:not(.primary) {
+    min-height: 38px;
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+}
+
+.studio .pad kbd:nth-child(8),.studio .pad kbd:nth-child(15){grid-row:span 2;align-content:center}
+.studio .pad kbd:nth-child(16){grid-column:span 2}
+.studio .pad kbd:last-child{grid-column:1/-1}
+
+.studio .lesson-text .syntax.comment{color:var(--dim);font-style:italic}
+.studio .lesson-text .syntax.string{color:var(--ink)}
+.studio .lesson-text .syntax.keyword{color:var(--accent)}
+.studio .single .line{margin-block:1rem}
+.studio .single .line button:not(.primary){background:var(--panel);border:1px solid var(--border);padding:.6rem .85rem;border-radius:.5rem}
+
+.studio .anchor .face{stroke:var(--accent);stroke-width:2}
+.lesson-ghost{position:absolute;inset:0 auto auto 0;height:1.35em;width:2px;background:var(--accent);opacity:.44;pointer-events:none}
+@media(max-width:700px){.studio nav{scroll-padding-inline:16px;padding-right:24px;mask-image:linear-gradient(to left,transparent,#000 16px)}.studio .line>button{white-space:nowrap}}
+
+.practice-days { display:grid; grid-template-columns: repeat(28, minmax(0,1fr)); gap:4px; max-width:640px; margin:12px 0 6px; }
+.practice-days li { aspect-ratio:1; border-radius:3px; background:var(--accent); }
+@media(max-width:600px){.practice-days{grid-template-columns:repeat(14, minmax(0,1fr))}}
+
+.studio .profile-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 12px;
+}
+.studio .profile-fields label {
+  color: var(--dim);
+  font-size: 13px;
+  min-width: 0;
+}
+.studio .profile-fields input { width: 100%; margin-top: 6px; }
+.studio .account-message:not(:empty), .studio .storage-alert {
+  position: sticky;
+  z-index: 5;
+  top: var(--studio-bar);
+  width: 100%;
+  max-width: none;
+  padding: 8px 12px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.studio .account-message:empty { margin: 0; }
+.studio .account-message button, .studio .storage-alert button { color: var(--accent); flex: none; }
+@media (max-width: 540px) {
+  .studio .profile-fields { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .studio .profile-fields label:last-child { grid-column: 1 / -1; }
+}

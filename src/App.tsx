@@ -1,9 +1,12 @@
+import { useAmbience } from "./useAmbience";
 import { lazy, Suspense, useLayoutEffect, useEffect, useRef, useState } from "react";
 import {
-  Settings2,
+  Settings as SettingsIcon,
+  GraduationCap,
   Maximize,
   Minimize,
   ChartNoAxesColumn,
+  Trophy,
   CircleUserRound,
   Info,
   Volume2,
@@ -29,19 +32,45 @@ import {
 } from "./settings";
 import { Toolbar, detail } from "./components/Toolbar";
 import type { Panel } from "./components/actions";
-import { cycle, shortcuts, type Shortcut } from "./shortcuts";
-import { Practice } from "./practice";
-import { corpus, openingSeed } from "./engine/corpus";
+import { cycle, shortcutFor, keyHint, type Shortcut } from "./shortcuts";
+import type { Practice } from "./practice";
+const core = Promise.all([import("./practice"), import("./engine/corpus"), import("./history/outbox")]);
 import { composing } from "./engine/session";
 import { keyboardAPI } from "./engine/layout";
+import type { Stroke } from "./engine/metrics";
 import type { Result } from "./history/analyze";
-import { run, saveAll, practiceRows, remember, forgetPractice } from "./history/db";
+import { run, trackSave, practiceRows, remember, forgetPractice } from "./history/db";
 import { sound } from "./audio";
-import { account, useAccount, startSession } from "./account";
+import { account, useAccount, startSession, privateRequest } from "./account";
+import { Loading } from "./components/Loading";
+import { fadeExercise } from "./view/motion";
 const Panels = lazy(() => import("./components/Panels"));
-const Results = lazy(() => import("./components/Results"));
+const loadReport = () => import("./components/Results");
+const LazyResults = lazy(loadReport);
+let preparedReport: typeof LazyResults | Awaited<ReturnType<typeof loadReport>>["default"] = LazyResults;
+function prepareReport() {
+  return loadReport().then((module) => {
+    preparedReport = module.default;
+  });
+}
 const sessionReady = startSession();
-const initial = loadSettings();
+const onSettingsPage = () => location.pathname === "/settings" || location.pathname === "/settings/";
+// A reload can interrupt history.back() before the practice entry becomes current.
+if (
+  onSettingsPage() &&
+  history.state?.returning &&
+  (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "reload"
+) {
+  history.replaceState(null, "", "/");
+}
+const saved = loadSettings();
+const initial = { ...saved };
+const quick = new URLSearchParams(location.search).get("quick");
+if (quick === "30") {
+  initial.mode = "Time";
+  initial.duration = 30;
+}
+if (quick === "code") initial.mode = "Code";
 let firstVisit = false;
 try {
   firstVisit = !localStorage.getItem("keyflow.settings");
@@ -49,10 +78,38 @@ try {
   /* Restricted storage */
 }
 if (initial.mode === "Custom") initial.mode = "Time";
-saveSettings(initial);
+saveSettings(initial, quick ? saved : initial);
 function App() {
+  const Results = preparedReport;
   const [s, set] = useState(initial);
+  useEffect(() => {
+    if (!s.muted) sound.prepare(s.sound);
+  }, [s.sound, s.muted]);
+  useAmbience(s);
+  const shortcutActive = useRef(quick === "30" || quick === "code");
   const user = useAccount();
+  useEffect(() => {
+    if (!user) return;
+    let active = true,
+      stop: (() => void) | undefined;
+    void import("./history/outbox").then((m) => {
+      if (active) stop = m.watch(user.id);
+    });
+    return () => {
+      active = false;
+      stop?.();
+    };
+  }, [user?.id]);
+  const [offline, setOffline] = useState(!navigator.onLine);
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    window.addEventListener("offline", update);
+    window.addEventListener("online", update);
+    return () => {
+      window.removeEventListener("offline", update);
+      window.removeEventListener("online", update);
+    };
+  }, []);
   const lastAccount = useRef(user?.id);
   useLayoutEffect(() => {
     if (lastAccount.current !== user?.id) forgetPractice();
@@ -67,31 +124,87 @@ function App() {
     }
     lastAccount.current = user?.id;
   }, [user?.id]);
-  const [panel, setPanel] = useState<Panel | null>(null);
-  const leavingSettings = useRef(false);
-  // Preserve the live practice and its clock behind the Settings page.
+  const [panel, setPanel] = useState<Panel | null>(() => (onSettingsPage() ? "Settings" : null));
+  const leavingSettings = useRef<{ destination: Panel | null } | null>(null);
+  // Keep the current passage mounted when navigating to preferences.
   function open(next: Panel | null, section?: string) {
-    if (next === "Settings" && !history.state?.settings) history.pushState({ settings: true, section }, "");
-    if (next !== "Settings" && history.state?.settings && !leavingSettings.current) {
-      leavingSettings.current = true;
-      history.back();
+    if (!next && onSettingsPage() && history.state?.settings) {
+      // Even a second click can refocus the outgoing control before popstate.
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && active.closest(".settings-page")) active.blur();
+      practice.current?.resume();
+    }
+    if (leavingSettings.current) {
+      if (next !== "Settings") leavingSettings.current.destination = next;
+      return;
+    }
+    if (next === "Settings" && section && onSettingsPage())
+      window.dispatchEvent(new CustomEvent("settings-jump", { detail: section }));
+    if (next === "Settings" && !onSettingsPage()) {
+      history.pushState({ settings: true, section }, "", "/settings");
+    } else if (next !== "Settings" && onSettingsPage()) {
+      const from = new URLSearchParams(location.search).get("from");
+      if (!next && (from === "learn" || from === "account")) {
+        location.replace(from === "learn" ? "/learn" + location.hash : "/account");
+        return;
+      }
+      if (history.state?.settings) {
+        // Keep Settings visible until the browser commits the traversal.
+        leavingSettings.current = { destination: next };
+        history.replaceState({ ...history.state, returning: true }, "");
+        history.back();
+        return;
+      }
+      // Direct visits have no practice entry to go back to.
+      history.replaceState(null, "", "/");
     }
     setPanel(next);
   }
-  useEffect(() => {
-    if (history.state?.settings) history.replaceState(null, "");
+  useLayoutEffect(() => {
     const navigate = () => {
-      leavingSettings.current = false;
-      const settings = history.state?.settings;
-      setPanel((current) => (settings ? "Settings" : current === "Settings" ? null : current));
+      const pending = leavingSettings.current;
+      leavingSettings.current = null;
+      if (onSettingsPage()) {
+        if (history.state?.returning) history.replaceState({ ...history.state, returning: false }, "");
+        setPanel("Settings");
+      } else if (pending) setPanel(pending.destination);
+      else setPanel((current) => (current === "Settings" ? null : current));
     };
     window.addEventListener("popstate", navigate);
+    // Forward may have changed the URL while React was preparing the initial view.
+    navigate();
+    if (location.hash === "#signin") open("Profile");
     return () => window.removeEventListener("popstate", navigate);
   }, []);
   const [result, showResult] = useState<Result | null>(null);
   const [attempt, begin] = useState(0);
   const [isFull, setFull] = useState(false);
   const [message, setMessage] = useState("");
+  const invitation = useRef<HTMLAnchorElement>(null);
+  const [, refreshBindings] = useState(0);
+  useEffect(() => {
+    const update = (event: Event) => {
+      if (event instanceof StorageEvent && event.key && event.key !== "mantis.keys") return;
+      refreshBindings((value) => value + 1);
+    };
+    window.addEventListener("mantis-bindings", update);
+    window.addEventListener("storage", update);
+    return () => {
+      window.removeEventListener("mantis-bindings", update);
+      window.removeEventListener("storage", update);
+    };
+  }, []);
+  useEffect(() => {
+    const sync = () => notice("Sync failed. Check your connection and retry from Account.");
+    const storage = () => notice("Progress could not be saved. Check your browser storage.");
+    window.addEventListener("mantis-sync-error", sync);
+    window.addEventListener("mantis-storage-error", storage);
+    return () => {
+      window.removeEventListener("mantis-sync-error", sync);
+      window.removeEventListener("mantis-storage-error", storage);
+      clearTimeout(timer.current);
+    };
+  }, []);
   const [refresh, update] = useState<null | (() => void)>(null);
   const timer = useRef(0);
   const stage = useRef<HTMLElement>(null);
@@ -100,8 +213,40 @@ function App() {
   const practice = useRef<Practice | null>(null);
   const custom = useRef("");
   const repeat = useRef("");
-  const review = useRef<{ id: string; text: string; missed: string[]; failed: boolean } | null>(null);
+  const review = useRef<{
+    id: string;
+    text: string;
+    strokes: Stroke[];
+    missed: string[];
+    failed: boolean;
+  } | null>(null);
   const report = result && review.current?.id === result.id ? review.current : null;
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const current = currentSettings.current;
+    void import("./history/sync")
+      .then((m) => m.retrieve(user.id, current))
+      .then((value) => {
+        if (
+          !value ||
+          shortcutActive.current ||
+          !active ||
+          currentSettings.current !== current ||
+          practice.current?.s.strokes.length ||
+          result ||
+          value.mode === "Custom"
+        )
+          return;
+        saveSettings(value);
+        set(value);
+        begin((i) => i + 1);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
   const lastGuide = useRef<Settings["guide"]>("Full");
   const previousPassage = useRef("");
   const focus = useRef<Result | null>(null);
@@ -141,10 +286,17 @@ function App() {
     }
     if (text !== undefined) custom.current = text;
     const prefs = { ...s, ...patch };
+    if ((patch.theme || patch.accent) && patch.palette === undefined) prefs.palette = [];
     if (patch.strict && !patch.lockWord) prefs.lockWord = false;
     if (patch.lockWord) prefs.strict = false;
     if (s.guide !== "Hidden" && prefs.guide === "Hidden") lastGuide.current = s.guide;
-    saveSettings(prefs);
+    if (patch.mode || patch.duration !== undefined) shortcutActive.current = false;
+    const persisted = shortcutActive.current
+      ? { ...prefs, mode: saved.mode, duration: saved.duration }
+      : prefs;
+    if (!saveSettings(prefs, persisted))
+      notice("Settings apply for this visit only. Device storage is unavailable.");
+    if (user) void import("./history/sync").then((m) => m.mirror(persisted, user.id));
     set(prefs);
     if (close) open(null);
     if (patch.muted === false || patch.sound) sound.play(prefs, "KeyT");
@@ -156,14 +308,15 @@ function App() {
       (prefs.mode === "Code" && prefs.language !== s.language) ||
       (prefs.mode === "Quotes" && prefs.length !== s.length) ||
       (prefs.mode === "Drills" && (prefs.drill !== s.drill || prefs.layout !== s.layout)) ||
-      (prefs.mode !== "Zen" && prefs.difficulty !== s.difficulty) ||
+      (prefs.mode !== "Zen" &&
+        (prefs.difficulty !== s.difficulty || prefs.strict !== s.strict || prefs.lockWord !== s.lockWord)) ||
       (wordModes.includes(prefs.mode) &&
         (s.numbers !== prefs.numbers ||
           s.symbols !== prefs.symbols ||
           s.capitals !== prefs.capitals ||
           s.punctuation !== prefs.punctuation ||
           s.dictionary !== prefs.dictionary));
-    if (regenerate) {
+    if (regenerate || s.mix !== prefs.mix) {
       showResult(null);
       begin((i) => i + 1);
     } else {
@@ -210,69 +363,148 @@ function App() {
     const node = stage.current;
     if (!node || result) return;
     let live = true;
+    let fade: Animation | undefined;
+    node.setAttribute("aria-busy", "true");
     review.current = null;
-    const start = (text: string) => {
-      if (!live) return;
-      const controller = new Practice(node, currentSettings.current, text, async (session, elapsed) => {
-        const save = currentSettings.current.saveHistory;
-        const owner = account()?.id;
-        const summary = await run({
-          strokes: session.strokes,
-          target: wordModes.includes(s.mode) || s.mode === "Quotes" ? session.target.join("") : undefined,
-          correct: session.correct,
-          elapsed,
-          mode: s.mode,
-          detail: detail(currentSettings.current),
-          backspaces: session.backspaces,
-        });
-        if (owner === account()?.id) remember(summary);
-        if (save && owner && !session.failed)
-          void saveAll([summary], owner).then((ok) => {
-            if (!ok && owner === account()?.id) notice("Couldn’t save this test. Check your connection.");
-          });
+    void core
+      .then(([{ Practice }, { corpus, openingSeed, expanded }, outbox]) => {
         if (!live) return;
-        review.current = {
-          id: summary.id,
-          text: session.target.join(""),
-          missed: session.mistakes(),
-          failed: session.failed,
+        const owner = account()?.id ?? (account() === undefined ? outbox.lastOwner() : undefined);
+        const prompt =
+          owner && s.saveHistory && s.mode !== "Custom" && !repeat.current
+            ? outbox.reserve(owner)
+            : undefined;
+        const previous = previousPassage.current;
+        const start = (text: string) => {
+          if (!live) return;
+          node.removeAttribute("aria-busy");
+          let ticket: Promise<string | undefined> | undefined;
+          // A sign-in in another tab cannot adopt an attempt already started as a guest.
+          let attemptOwner = account()?.id;
+          const controller = new Practice(node, currentSettings.current, text, async (session, elapsed) => {
+            node.dataset.finishing = "";
+            fade = fadeExercise(node);
+            const reveal = Promise.all([fade?.finished.catch(() => {}), prepareReport().catch(() => {})]);
+            const save = currentSettings.current.saveHistory;
+            const owner = attemptOwner;
+            const summary = await run({
+              strokes: session.strokes,
+              target: wordModes.includes(s.mode) || s.mode === "Quotes" ? session.target.join("") : undefined,
+              correct: session.correct,
+              elapsed,
+              mode: s.mode,
+              detail: detail(currentSettings.current) + (session.partial ? " · partial" : ""),
+              backspaces: session.backspaces,
+            }).catch(() => {
+              if (live) {
+                fade?.cancel();
+                delete node.dataset.finishing;
+                document.body.classList.remove("typing");
+                notice("Couldn’t calculate results. Restart to try again.");
+              }
+              return null;
+            });
+            if (!summary) return;
+            if (owner === account()?.id) remember(summary);
+            else if (!owner && live) notice("Guest attempt · kept out of account history.");
+            if (save && !session.failed) {
+              trackSave(
+                outbox.persist(
+                  summary,
+                  owner,
+                  session.partial || session.interruptedRun ? undefined : ticket,
+                  session.strokes,
+                ),
+              )
+                .then((msg) => {
+                  if (msg && owner === account()?.id) notice(msg);
+                })
+                .catch(() => notice("Storage unavailable"));
+              if (!session.partial)
+                void import("./learn/progress").then((m) => m.record(summary, s, owner ?? "guest"));
+            }
+            if (!live) return;
+            review.current = {
+              id: summary.id,
+              strokes: session.strokes,
+              text: session.target.join(""),
+              missed: session.mistakes(),
+              failed: session.failed,
+            };
+            if (!save && !session.failed) notice("History is off. This result won’t be saved.");
+            await reveal;
+            if (live) showResult(summary);
+          });
+          controller.batchSeed = seed;
+          if (preparedReport === LazyResults) {
+            // Warm the report after practice has painted, never on the input event.
+            const warm = () => {
+              if (live && !controller.s.strokes.length) void prepareReport().catch(() => {});
+            };
+            if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 180 });
+            else window.setTimeout(warm, 50);
+          }
+          controller.onStart = () => {
+            attemptOwner = account()?.id;
+            if (invitation.current) invitation.current.hidden = true;
+            const prefs = currentSettings.current;
+            if (
+              prompt &&
+              account()?.id === owner &&
+              prefs.saveHistory &&
+              (!(prefs.mode === "Time" || prefs.mode === "Zen") || prefs.mix === "Off") &&
+              prefs.mode !== "Custom" &&
+              navigator.onLine
+            )
+              ticket = privateRequest<{ id: string }>("start", {
+                settings: prefs,
+                seed,
+                prompt: prompt.id,
+                previous: prefs.mode === "Code" || prefs.mode === "Quotes" ? previous : "",
+              })
+                .then((v) => v.id)
+                .catch(() => undefined);
+          };
+          practice.current = controller;
+          if (node.closest("[inert]")) controller.pause();
+          else if (matchMedia("(pointer:fine)").matches) controller.focus();
         };
-        if (!save && !session.failed) notice("History is off. This result won’t be saved.");
-        const show = () => {
-          if (live) showResult(summary);
-        };
-        if (
-          !currentSettings.current.reduceMotion &&
-          document.startViewTransition &&
-          !matchMedia("(prefers-reduced-motion: reduce)").matches
-        )
-          document.startViewTransition(show);
-        else show();
+        const seed =
+          prompt?.seed ??
+          (firstVisit && attempt === 0 && s.mode === "Time" ? openingSeed : Math.random() * 2 ** 32);
+        if (repeat.current) {
+          const text = repeat.current;
+          repeat.current = "";
+          start(text);
+        } else if (s.mode === "Adaptive") {
+          node.querySelector(".stream")?.replaceChildren();
+          node.querySelector(".keyboard")?.replaceChildren();
+          const chosen = focus.current;
+          focus.current = null;
+          return (chosen ? Promise.resolve([chosen]) : sessionReady.then(practiceRows))
+            .then((rows) => run({ settings: s, seed, rows }))
+            .then(start);
+        } else if (s.mix !== "Off" && (s.mode === "Time" || s.mode === "Zen")) {
+          return import("./learn/progress").then(({ mixWords }) =>
+            start(corpus(s, seed, "", mixWords(s, expanded))),
+          );
+        } else {
+          const text = corpus(s, seed, custom.current, [], previousPassage.current);
+          if (s.mode === "Code" || s.mode === "Quotes") previousPassage.current = text;
+          start(text);
+        }
+      })
+      .catch(() => {
+        if (live) {
+          node.removeAttribute("aria-busy");
+          notice("Couldn’t load practice. Reload when online.");
+        }
       });
-      practice.current = controller;
-      if (node.closest("[inert]")) controller.pause();
-      else if (matchMedia("(pointer:fine)").matches) controller.focus();
-    };
-    const seed = firstVisit && attempt === 0 && s.mode === "Time" ? openingSeed : Math.random() * 2 ** 32;
-    if (repeat.current) {
-      const text = repeat.current;
-      repeat.current = "";
-      start(text);
-    } else if (s.mode === "Adaptive") {
-      node.querySelector(".stream")?.replaceChildren();
-      node.querySelector(".keyboard")?.replaceChildren();
-      const chosen = focus.current;
-      focus.current = null;
-      (chosen ? Promise.resolve([chosen]) : sessionReady.then(practiceRows))
-        .then((rows) => run({ settings: s, seed, rows }))
-        .then(start);
-    } else {
-      const text = corpus(s, seed, custom.current, [], previousPassage.current);
-      if (s.mode === "Code" || s.mode === "Quotes") previousPassage.current = text;
-      start(text);
-    }
     return () => {
       live = false;
+      fade?.cancel();
+      delete node.dataset.finishing;
+      node.removeAttribute("aria-busy");
       practice.current?.destroy();
       practice.current = null;
     };
@@ -284,8 +516,21 @@ function App() {
       if (matchMedia("(pointer:fine)").matches) practice.current?.focus();
     }
   }, [panel]);
+  function toggleGuide() {
+    const guide = s.guide === "Hidden" ? lastGuide.current : "Hidden";
+    change({ guide });
+    return guide;
+  }
   function shortcut(key: Shortcut) {
     switch (key) {
+      case "l":
+        return location.assign("/learn");
+      case "x": {
+        if (!practice.current?.s.strokes.length) return notice("Type a few characters first");
+        open(null);
+        practice.current.bail();
+        return;
+      }
       case "s":
         return open("Settings");
       case "q":
@@ -319,9 +564,9 @@ function App() {
         return notice("Difficulty · " + difficulty);
       }
       case "b":
+        return notice("Keyboard · " + toggleGuide());
       case "k": {
-        const guide =
-          key === "k" ? cycle(guides, s.guide) : s.guide === "Hidden" ? lastGuide.current : "Hidden";
+        const guide = cycle(guides, s.guide);
         change({ guide });
         return notice("Keyboard · " + guide);
       }
@@ -332,12 +577,13 @@ function App() {
     // Tab can move focus before Enter arrives. Match the shortcut in capture,
     // including a quick release between the two keys, without trapping Tab.
     const keys = restartKeys.current;
+    const activePanel = () => (leavingSettings.current ? leavingSettings.current.destination : panel);
     const clear = () => {
       keys.until = 0;
       keys.enterHeld = false;
     };
     const release = (e: KeyboardEvent) => {
-      if (e.key === "Tab" && keys.until === Infinity) keys.until = performance.now() + 450;
+      if (e.key === "Tab" && keys.until === Infinity) keys.until = activePanel() ? 0 : performance.now() + 450;
       if (e.key === "Enter") keys.enterHeld = false;
     };
     const onShortcut = (e: KeyboardEvent) => {
@@ -367,7 +613,7 @@ function App() {
           return;
         }
         keys.until = Infinity;
-        keys.instant = !panel && s.instantTab && e.target instanceof HTMLTextAreaElement;
+        keys.instant = !activePanel() && s.instantTab && e.target instanceof HTMLTextAreaElement;
         if (keys.instant) {
           e.preventDefault();
           restart();
@@ -376,7 +622,7 @@ function App() {
           // the single Close button in an empty History dialog.
           const scope = e.target.closest("dialog") ?? document;
           const stops = scope.querySelectorAll<HTMLElement>(
-            "button:enabled, input:enabled:not([hidden]), select:enabled, textarea:enabled",
+            "button:enabled, input:enabled:not([hidden]), select:enabled, textarea:enabled, .format-row summary",
           );
           if (e.target === stops[stops.length - 1]) {
             e.preventDefault();
@@ -394,21 +640,33 @@ function App() {
         return;
       }
       keys.until = 0;
-      const key = e.key.toLowerCase();
+      const key = e.altKey && /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : e.key.toLowerCase();
       if (!e.altKey && (e.metaKey || e.ctrlKey) && key === "k") {
         e.preventDefault();
-        open(panel === "Commands" ? null : "Commands");
+        open(activePanel() === "Commands" ? null : "Commands");
         return;
       }
-      if (panel) return;
+      if (activePanel() === "Settings" && e.key === "Escape" && !document.fullscreenElement) {
+        e.preventDefault();
+        const reset = document.querySelector<HTMLButtonElement>(
+          '.settings-search button[aria-label="Clear search"]',
+        );
+        if (reset) {
+          reset.click();
+          return;
+        }
+        open(null);
+        return;
+      }
+      if (activePanel()) return;
       if (e.key === "Escape" && !document.fullscreenElement) {
         e.preventDefault();
-        open("Commands");
+        if (!e.repeat) open("Commands");
         return;
       }
-      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && Object.hasOwn(shortcuts, key)) {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && shortcutFor(key)) {
         e.preventDefault();
-        if (!e.repeat) shortcut(key as Shortcut);
+        if (!e.repeat) shortcut(shortcutFor(key)!);
         return;
       }
       if (
@@ -441,13 +699,14 @@ function App() {
   const list = wordModes.includes(s.mode);
   return (
     <>
-      <div className="app" inert={!!panel}>
+      <div className="app" inert={!!panel} data-settings={panel === "Settings" || undefined}>
         <header className="chrome">
           <button className="brand flex items-center" onClick={restart} title="New practice">
             <span className="brand-mark" aria-hidden="true" />
             mantistype
           </button>
           <div className="tools flex items-center">
+            {offline && <small role="status">Offline</small>}
             {!result && list && (
               <>
                 <button
@@ -463,6 +722,15 @@ function App() {
               </>
             )}
             <button
+              title="Learn and train"
+              aria-label="Learn"
+              className="learn-link"
+              onClick={() => location.assign("/learn")}
+            >
+              <GraduationCap />
+              <span>Learn</span>
+            </button>
+            <button
               title="Stats and history"
               aria-label="Stats"
               className="stats-toggle"
@@ -470,6 +738,17 @@ function App() {
             >
               <ChartNoAxesColumn /> <span>Stats</span>
             </button>
+            <button
+              title="Leaderboard"
+              aria-label="Leaderboard"
+              aria-haspopup="dialog"
+              className="ranking-link"
+              onClick={() => open("Leaderboard")}
+            >
+              <Trophy />
+              <span>Leaderboard</span>
+            </button>
+            <i />
             <button
               title={s.muted ? "Enable sound" : "Mute sound"}
               aria-label={s.muted ? "Enable sound" : "Mute sound"}
@@ -479,12 +758,11 @@ function App() {
             </button>
             <button
               className="settings-link"
-              title="Settings (Alt + S)"
+              title={"Settings (" + keyHint("s") + ")"}
               aria-label="Settings"
               onClick={() => open("Settings")}
             >
-              <Settings2 />
-              <span>Settings</span>
+              <SettingsIcon aria-hidden="true" />
             </button>
             <i />
             <button
@@ -511,11 +789,15 @@ function App() {
             </button>
           </div>
         </header>
+        <div className="report-loading">
+          <Loading overlay>Preparing results…</Loading>
+        </div>
         {result ? (
-          <Suspense fallback={<p className="mx-auto">Loading results…</p>}>
+          <Suspense fallback={<Loading overlay>Loading results…</Loading>}>
             <Results
               key={result.id}
               r={result}
+              strokes={report?.strokes}
               signedIn={!!user}
               stats={() => open(user || report?.failed || !s.saveHistory ? "History" : "Save result")}
               s={s}
@@ -528,7 +810,8 @@ function App() {
             />
           </Suspense>
         ) : (
-          <main ref={stage} className="stage" data-mode={s.mode}>
+          <main ref={stage} className="stage" data-mode={s.mode} data-guide={s.guide}>
+            <Loading overlay>Preparing practice…</Loading>
             <div className="race-bar">
               <Toolbar s={s} change={change} more={() => open("More modes")} finish={finishZen} />
               <section className="stats" aria-label="Live progress">
@@ -578,7 +861,7 @@ function App() {
                     : "Type the displayed passage. " +
                       (s.strict || s.lockWord || s.difficulty !== "Normal"
                         ? ""
-                        : "Press Space to skip an unfinished word. Backspace undoes a skip. ") +
+                        : "After typing at least one character, press Space to skip the rest of the word. Backspace undoes a skip. ") +
                       "Use Backspace to correct a character and Control and Backspace to correct a word. Press Escape for commands."}
                 </span>
                 <span className="correction-hint">Finish or correct this word</span>
@@ -590,17 +873,38 @@ function App() {
                 </button>
               </div>
             </section>
-            <div className={"board " + (s.guide === "Hidden" ? "off" : "")}>
+            <div id="keyboard-guide" className={"board " + (s.guide === "Hidden" ? "off" : "")}>
               <svg className="keyboard" aria-label="Keyboard guide" role="img" />
             </div>
           </main>
         )}
         <footer className="chrome">
-          <button onClick={() => open("Settings", "Keyboard")}>
-            <Keyboard size={18} />
-            {s.layout}
-            <ChevronDown size={14} />
-          </button>
+          {firstVisit && !attempt && !result && !user && (
+            <a className="course-invite" ref={invitation} href="/learn">
+              New to touch typing? Open the guided course →
+            </a>
+          )}
+          <div className="keyboard-tools">
+            <button onClick={() => open("Settings", "Keyboard")} title="Keyboard settings">
+              <Keyboard size={18} />
+              <span>{s.layout}</span>
+              <ChevronDown size={14} />
+            </button>
+            {!result && (
+              <button
+                type="button"
+                className="guide-toggle"
+                role="switch"
+                aria-label="Show keyboard"
+                aria-checked={s.guide !== "Hidden"}
+                aria-controls="keyboard-guide"
+                title={(s.guide === "Hidden" ? "Show" : "Hide") + " keyboard (" + keyHint("b") + ")"}
+                onClick={toggleGuide}
+              >
+                <span aria-hidden="true" />
+              </button>
+            )}
+          </div>
           <div className="shortcuts flex items-center">
             <button onClick={restart}>
               <kbd>Tab</kbd>
@@ -618,10 +922,10 @@ function App() {
             <button className="settings-hint" onClick={() => open("Settings")}>
               <kbd>Alt</kbd>
               <small>+</small>
-              <kbd>S</kbd>Settings
+              <kbd>{keyHint("s").slice(-1)}</kbd>Settings
             </button>
           </div>
-          <button title="Quick appearance (Alt + Q)" onClick={() => open("Theme")}>
+          <button title={"Quick appearance (" + keyHint("q") + ")"} onClick={() => open("Theme")}>
             <Palette size={17} />
             {s.theme}
             <ChevronDown size={14} />
@@ -632,7 +936,7 @@ function App() {
         {result ? "Session complete. " + Math.round(result.wpm) + " words per minute." : ""}
       </div>
       {panel && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<Loading overlay>Opening…</Loading>}>
           <Panels
             {...{
               s,
@@ -640,6 +944,7 @@ function App() {
               panel,
               open,
               user,
+              running: !result && !!practice.current?.s.strokes.length,
               current: report?.failed ? null : result,
               shortcut,
               retry: !result || report ? retry : undefined,

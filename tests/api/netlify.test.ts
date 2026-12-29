@@ -32,7 +32,7 @@ it("passes secure sessions, JSON and query parameters through Netlify to Express
   const service = createNetlifyApi(mongo.getUri(), origin);
   try {
     const call = client(service.handler);
-    const credentials = { email: randomUUID() + "@example.test", password: randomUUID() };
+    const credentials = { email: randomUUID() + "@example.test", password: "A2!xyz" };
     const registered = await call("register", { ...credentials, displayName: "Tester" });
     expect(registered.status).toBe(200);
     const user = await registered.json();

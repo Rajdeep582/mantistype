@@ -39,9 +39,9 @@ test("account profile, records, format filters, historical comparisons and graph
   });
   await button("Settings").click();
   await p
-    .locator("input[type=file]")
+    .locator('input[accept="application/json,.json"]')
     .setInputFiles({ name: "data.json", mimeType: "application/json", buffer: Buffer.from(fixture) });
-  await expect(p.locator("dialog")).toHaveCount(0);
+  await expect(p.locator(".settings-page")).toHaveCount(0);
   await button("Profile").click();
   await expect(p.locator(".records button")).toHaveCount(2);
   await expect(p.locator(".records button").first().locator("b")).toHaveText("84");

@@ -4,6 +4,7 @@
 @import "./panels.css";
 @import "./reports.css";
 @import "./auth.css";
+@import "./motion.css";
 * {
   box-sizing: border-box;
 }
@@ -44,6 +45,12 @@ button:hover {
 button svg {
   flex-shrink: 0;
   stroke-width: 1.8;
+}
+.app[data-settings] {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  overflow: hidden;
 }
 .app {
   min-height: 100svh;
@@ -167,7 +174,7 @@ footer {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-evenly;
+  justify-content: flex-start;
   gap: clamp(6px, 1.35vh, 16px);
   padding-block: clamp(6px, 1.4vh, 16px);
 }
@@ -177,7 +184,7 @@ footer {
 }
 .race-bar {
   position: relative;
-  top: clamp(-12px, -1.45vh, -6px);
+  margin-top: clamp(4px, 1vh, 14px);
   width: 100%;
   display: flex;
   justify-content: center;
@@ -368,6 +375,30 @@ footer button {
 .board.off {
   display: none;
 }
+/* Keep the mode bar at the same origin. Only the passage absorbs free space. */
+.stage .exercise {
+  margin-block: auto;
+  padding-top: clamp(6px, 2vh, 26px);
+}
+.stage .restart-line {
+  margin-top: clamp(12px, 3vh, 38px);
+}
+.stage .board {
+  margin-bottom: clamp(4px, 1vh, 14px);
+}
+.stage[data-guide="Hidden"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(max-content, 1fr) auto 1fr;
+  place-items: center;
+}
+.stage[data-guide="Hidden"] .race-bar {
+  align-self: start;
+}
+.stage[data-guide="Hidden"] .exercise {
+  margin-block: 0;
+  padding-top: 0;
+}
 footer {
   height: clamp(72px, 10vh, 110px);
   font-weight: 480;
@@ -375,6 +406,65 @@ footer {
 }
 footer button {
   min-height: 36px;
+}
+.keyboard-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.keyboard-tools button:first-child {
+  min-width: 0;
+}
+.keyboard-tools button:first-child span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.guide-toggle {
+  flex: none;
+  width: 42px;
+  border-radius: 8px;
+}
+.guide-toggle span {
+  display: flex;
+  align-items: center;
+  width: 32px;
+  height: 18px;
+  padding-inline: 3px;
+  border-radius: 20px;
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--border);
+  transition: background-color 120ms;
+}
+.guide-toggle span::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--dim);
+  transition:
+    transform 120ms,
+    background-color 120ms;
+}
+.guide-toggle[aria-checked="true"] span {
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent);
+}
+.guide-toggle[aria-checked="true"] span::before {
+  background: var(--accent);
+  transform: translateX(14px);
+}
+.guide-toggle:hover span {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+@media (max-width: 760px) {
+  .keyboard-tools {
+    gap: 1px;
+  }
+  .keyboard-tools button svg:last-child {
+    display: none;
+  }
 }
 .shortcuts {
   gap: 30px;
@@ -410,12 +500,8 @@ kbd {
   pointer-events: none;
 }
 .typing .chrome:focus-within {
+  pointer-events:auto;
   opacity: 1;
-}
-.toolbar,
-.stats,
-.exercise-option {
-  transition: opacity 130ms ease-out;
 }
 .typing .toolbar,
 .typing .exercise-option,
@@ -429,9 +515,19 @@ body:not(.typing) .stats,
 .typing .field textarea {
   cursor: none;
 }
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.17s;
+/* Keep fading controls noninteractive without hiding them on the first frame. */
+.toolbar,
+.stats,
+.exercise-option {
+  transition:
+    opacity 130ms ease-out,
+    visibility 0s;
+}
+.typing .toolbar,
+.typing .exercise-option,
+body:not(.typing) .stats,
+[data-stats="Hidden"] .stats {
+  transition-delay: 0s, 130ms;
 }
 @media (display-mode: window-controls-overlay) {
   header {
@@ -489,8 +585,11 @@ body:not(.typing) .stats,
   }
 }
 @media (max-height: 620px) {
-  .race-bar {
-    top: -4px;
+  .stage .exercise {
+    padding-top: 0;
+  }
+  .stage .restart-line {
+    margin-top: 6px;
   }
   header {
     height: 68px;
@@ -677,7 +776,7 @@ body:not(.typing) .stats,
     }
   }
 }
-@media (max-width: 480px) {
+@media (max-width: 520px) {
   .tools .lang-toggle {
     width: 34px;
     padding: 0;
@@ -757,7 +856,7 @@ body:not(.typing) .stats,
     display: none;
   }
 }
-@media (min-width: 941px) and (max-width: 1060px) {
+@media (min-width: 941px) and (max-width: 1239px) {
   .account-toggle span {
     max-width: 78px;
   }
@@ -768,38 +867,38 @@ body:not(.typing) .stats,
     margin-inline: 5px;
   }
 }
-@media (min-width: 641px) and (max-width: 760px) {
+@media (min-width: 641px) and (max-width: 810px) {
   .tools {
-    gap: 2px;
+    gap: 1px;
   }
   .tools i {
-    margin-inline: 3px;
+    display: none;
   }
   .tools .lang-toggle svg {
     display: none;
   }
 }
-@media (min-width: 481px) and (max-width: 520px) {
+@media (min-width: 521px) and (max-width: 555px) {
   .tools .lang-toggle svg {
     display: none;
   }
 }
-@media (max-width: 420px) {
+@media (max-width: 480px) {
   header.chrome {
     width: 95vw;
     margin-inline: -2.5vw;
   }
   .tools button,
   .tools :is(.stats-toggle, .lang-toggle, .account-toggle, .about-toggle) {
-    width: min(8.4vw, 34px);
+    width: min(7.65vw, 34px);
   }
 }
 
-.tools .settings-link span {
+.tools .ranking-link span {
   display: none;
 }
-@media (min-width: 1100px) {
-  .tools .settings-link {
+@media (min-width: 1240px) {
+  .tools .ranking-link {
     display: flex;
     width: auto;
     gap: 6px;
@@ -807,7 +906,7 @@ body:not(.typing) .stats,
     align-items: center;
     font-weight: 500;
   }
-  .tools .settings-link span {
+  .tools .ranking-link span {
     display: inline;
   }
 }
@@ -825,3 +924,111 @@ body:not(.typing) .stats,
     font-size: 1.8em;
   }
 }
+
+.tools .learn-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+@media (max-width: 1350px) {
+  .tools .learn-link span {
+    display: none;
+  }
+}
+@media (max-width: 1060px) {
+  header.chrome {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 10px;
+  }
+  .tools {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+@media (pointer: coarse) and (max-height: 550px) {
+  .stage .board {
+    display: none;
+  }
+}
+@media (max-height: 510px) and (min-width: 641px) {
+  .app:has(.stage) {
+    min-height: 340px;
+  }
+  .stage .readout {
+    height: 20px;
+    margin-bottom: 0;
+  }
+  .stage .board {
+    margin-bottom: 0;
+  }
+  .stage .stream {
+    font-size: min(var(--size), 4.5svh);
+  }
+  .app > header {
+    height: 52px;
+    padding-top: 0;
+  }
+  .app > footer {
+    height: 40px;
+  }
+}
+.tools button.learn-link {
+  width: auto;
+  padding-inline: 8px;
+}
+.soft-input .stage .board,
+.soft-input .trainer .keyboard {
+  display: none !important;
+}
+.studio .brand {
+  color: var(--ink);
+}
+@media (max-width: 480px) {
+  header.chrome {
+    justify-content: center;
+  }
+  .tools button.learn-link {
+    width: min(7.65vw, 34px);
+    padding-inline: 0;
+    justify-content: center;
+  }
+  .tools .lang-toggle {
+    padding-inline: 0;
+    justify-content: center;
+  }
+}
+
+.course-invite {
+  position: absolute;
+  inset: auto 0 max(0px, calc(50% - 30px));
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 24px;
+}
+.course-invite:hover,
+.course-invite:focus-visible {
+  color: var(--accent);
+}
+@media (min-height: 641px) and (min-width: 341px) {
+  /* Keep the row stable when the first keystroke hides the invitation. */
+  .app > footer:has(.course-invite) {
+    padding-bottom: 24px;
+  }
+  @media (max-height: 750px) {
+    .app > footer:has(.course-invite) button { min-height: 28px; }
+  }
+}
+@media (max-width: 640px) {
+  .course-invite { font-size: 11px; }
+}
+@media (max-height: 640px), (max-width: 340px) {
+  .course-invite { display: none; }
+}
+
+@media(max-width:640px){header.chrome .tools{width:100%;justify-content:space-evenly}header.chrome .tools button{min-width:clamp(32px,10.5vw,42px);min-height:36px}}
+
+@media(min-width:851px) and (max-width:1060px){header.chrome .tools{gap:3px}header.chrome .tools i{margin-inline:4px}}

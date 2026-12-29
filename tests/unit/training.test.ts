@@ -80,7 +80,7 @@ it.each(drills)("builds balanced %s exercises for every layout", (drill) => {
           ? /^[A-Z]+$/
           : drill === "Symbols"
             ? /^[^a-zA-Z0-9]+$/
-            : /^[a-z]+$/,
+            : /^\p{Ll}+$/u,
     );
     if (layout === "QWERTY" && drill === "Home row") expect(compact).toMatch(/^[asdfghjkl]+$/);
     expect(new Set(compact).size).toBeGreaterThanOrEqual(6);

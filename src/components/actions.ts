@@ -7,6 +7,8 @@ export type Panel =
   | "Commands"
   | "Save result"
   | "History"
+  | "Leaderboard"
+  | "Public profile"
   | "Profile"
   | "Theme"
   | "More modes"
@@ -16,7 +18,7 @@ export type Panel =
 export type Actions = {
   s: Settings;
   user: Account | null | undefined;
-  current: Result | null;
+  current: Result | null; running?:boolean;
   custom: string;
   panel: Panel;
   open: (panel: Panel | null, section?: string) => void;

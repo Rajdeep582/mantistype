@@ -1,7 +1,7 @@
-import { wordStats, recallTargets, type Recall } from "./adaptive";
-import { metrics, type Stroke } from "../engine/metrics";
+import { wordStats, recallTargets, type Recall } from "./adaptive.ts";
+import { metrics, type Stroke } from "../engine/metrics.ts";
 import type { Mode } from "../settings";
-import { corpus } from "../engine/corpus";
+import { corpus } from "../engine/corpus.ts";
 import type { Settings } from "../settings";
 export type Stat = {
   name: string;
@@ -30,10 +30,10 @@ export function analyze({ target, strokes, correct, elapsed, mode, detail, backs
   for (let i = 0; i < strokes.length; i++) {
     const stroke = strokes[i]!,
       prev = strokes[i - 1];
-    const char = stroke.expected.toLowerCase();
-    if (char.length > 2) continue;
+    const char = stroke.expected;
+    if (char.length > 12) continue;
     let name = char;
-    for (let size = 1; size <= 3; size++) {
+    for (let size = 1; size <= 4; size++) {
       if (size > 1) {
         const before = strokes[i - size + 1];
         if (
@@ -41,10 +41,10 @@ export function analyze({ target, strokes, correct, elapsed, mode, detail, backs
           strokes[i - size + 2]?.interrupted ||
           before.position !== stroke.position - size + 1 ||
           /\s/.test(name + before.expected) ||
-          before.expected.length > 2
+          before.expected.length + name.length > 12
         )
           break;
-        name = before.expected.toLowerCase() + name;
+        name = before.expected + name;
       }
       const stat = groups.get(name) ?? {
         name,
@@ -91,31 +91,36 @@ export function score(s: Stat) {
 }
 export function weak(stats: Stat[], size: number) {
   return stats
-    .filter((s) => s.name.length === size && /^[a-z]+$/.test(s.name) && (s.errors || s.latency))
+    .filter((s) => Array.from(s.name).length === size && !/\s/.test(s.name) && (s.errors || s.latency))
     .sort((a, b) => score(b) - score(a))
     .slice(0, 3)
     .map((s) => s.name);
 }
-export function aggregate(results: Learning[]) {
+export function weighted(results: Learning[]) {
   const all = new Map<string, Stat>();
   for (const [i, r] of results.slice(0, 30).entries()) {
     const weight = 0.88 ** i;
     for (const stat of r.stats) {
       const row = all.get(stat.name);
-      if (!row) {
-        all.set(stat.name, {
-          ...stat,
-          errors: stat.errors * weight,
-          hits: stat.hits * weight,
-          latency: stat.latency * weight,
-          intervals: stat.intervals * weight,
-        });
-        continue;
-      }
-      for (const key of ["errors", "hits", "latency", "intervals"] as const) row[key] += stat[key] * weight;
+      const next = row ?? { ...stat };
+      for (const key of [
+        "errors",
+        "hits",
+        "latency",
+        "intervals",
+        "releases",
+        "flights",
+        "dwell",
+        "flight",
+      ] as const)
+        next[key] = (row?.[key] ?? 0) + stat[key] * weight;
+      all.set(stat.name, next);
     }
   }
-  const combined = [...all.values()];
+  return [...all.values()];
+}
+export function aggregate(results: Learning[]) {
+  const combined = weighted(results);
   return [...weak(combined, 1), ...weak(combined, 2), ...weak(combined, 3).slice(0, 1)];
 }
 export function processJob(job: Job | Drill) {

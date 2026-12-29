@@ -5,6 +5,9 @@ export const profiles = {
   Tactile: [275, 1360, 2400, 0.052, 0.53],
   Clicky: [380, 2300, 5100, 0.047, 0.76],
   "Silent Cream": [152, 615, 720, 0.05, 0.18],
+  Bamboo: [285, 930, 1700, 0.09, 0.45],
+  Felt: [120, 460, 750, 0.065, 0.18],
+  Glass: [490, 3300, 4500, 0.095, 0.29],
   Typewriter: [213, 3050, 3500, 0.119, 0.68],
 } as const;
 export class Switches {
@@ -12,6 +15,48 @@ export class Switches {
   private noise?: AudioBuffer;
   private limiter?: DynamicsCompressorNode;
   private failed = false;
+  private samples = new Map<string, AudioBuffer>();
+  private loading = new Set<string>();
+  async sample(name: string, file?: Blob, remove = false) {
+    const { openDB } = await import("idb");
+    const db = await openDB("mantis.audio", 1, {
+      upgrade(db) {
+        db.createObjectStore("samples");
+      },
+    });
+    try {
+      if (remove) {
+        const existed=await db.getKey("samples",name);
+        this.samples.delete(name);
+        await db.delete("samples", name);
+        localStorage.removeItem("mt.sample." + name);
+        return existed!==undefined;
+      }
+      const data: Blob | undefined = file ?? (await db.get("samples", name));
+      if (!data) return;
+      if (data.size > 500000) throw Error("Choose a shorter sample.");
+      if (!this.context) this.create();
+      const clip = await this.context!.decodeAudioData(await data.arrayBuffer());
+      if (clip.duration > 1) throw Error("Use a recording under one second.");
+      if (file) await db.put("samples", file, name);
+      this.samples.set(name, clip);
+      localStorage.setItem("mt.sample." + name, "1");
+    } finally {
+      db.close();
+    }
+  }
+  prepare(name: string) {
+    if (this.samples.has(name) || this.loading.has(name)) return;
+    try {
+      if (!localStorage.getItem("mt.sample." + name)) return;
+    } catch {
+      return;
+    }
+    this.loading.add(name);
+    void this.sample(name)
+      .catch(() => {})
+      .finally(() => this.loading.delete(name));
+  }
   private create() {
     const ctx = new AudioContext({ latencyHint: "interactive" });
     this.context = ctx;
@@ -23,6 +68,22 @@ export class Switches {
     const samples = this.noise.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
   }
+  cue(s:Settings, kind:"countdown"|"finish"|"failed"|"beat",delay=0){
+    if(s.muted||!s.volume||this.failed)return;
+    try{
+      if(!this.context)this.create();
+      const ctx=this.context!;
+      if(ctx.state==="suspended")void ctx.resume().catch(()=>{});
+      const wave=ctx.createOscillator(),gain=ctx.createGain();
+      const start=ctx.currentTime+Math.max(0,delay),length=kind==="beat"?0.034:kind==="countdown"?0.08:0.18;
+      wave.frequency.value={beat:850,countdown:580,finish:740,failed:235}[kind];
+      gain.gain.setValueAtTime(0,start);
+      gain.gain.linearRampToValueAtTime(s.volume*0.13,start+0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001,start+length);
+      wave.connect(gain);gain.connect(this.limiter!);
+      wave.start(start);wave.stop(start+length);
+    }catch{this.failed=true}
+  }
   play(s: Settings, code: string, column = 7.5, release = false, wrong = false) {
     if (s.muted || s.volume === 0 || this.failed) return;
     try {
@@ -30,6 +91,18 @@ export class Switches {
       const ctx = this.context!;
       if (ctx.state === "suspended") void ctx.resume().catch(() => {});
       const t = ctx.currentTime;
+      const sample = this.samples.get(s.sound);
+      if (sample && !(wrong && s.errorSound)) {
+        if (release) return;
+        const gain = ctx.createGain(),
+          source = ctx.createBufferSource();
+        gain.gain.value = s.volume * 0.65;
+        source.buffer = sample;
+        source.connect(gain);
+        gain.connect(this.limiter!);
+        source.start();
+        return;
+      }
       const [base, ring, cutoff, decay, noise] = profiles[s.sound];
       const shift =
         code === "Space"

@@ -71,7 +71,8 @@ export async function request<T>(
   if (!response.headers.get("content-type")?.includes("application/json"))
     throw new Error("Account service unavailable.");
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Please try again.");
+  if (!response.ok)
+    throw Object.assign(new Error(data.error || "Please try again."), { status: response.status });
   if (user && user !== current?.id) throw new Error("Your account has changed.");
   const ttl = response.headers.get("X-Session-TTL");
   if (ttl && (path !== "session" || at === revision)) scheduleExpiry(Number(ttl));
@@ -118,9 +119,18 @@ export async function signIn(
   update(user, true);
   return user;
 }
+export function forgetAccount() {
+  try {
+    sessionStorage.removeItem("mt.prompts." + current?.id);
+    sessionStorage.removeItem("mt.promptOwner");
+  } catch {
+    /* storage disabled */
+  }
+  update(null, true);
+}
 export async function signOut() {
   await request("logout", {});
-  update(null, true);
+  forgetAccount();
 }
 export async function editAccount(displayName: string, goal: number) {
   update(await privateRequest<Account>("profile", { displayName, goal }), true);

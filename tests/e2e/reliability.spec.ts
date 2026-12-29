@@ -17,14 +17,14 @@ test("failed saves show feedback, never duplicate and leave practice available",
   await p.goto("/");
   await registerTestUser(p);
   let writes = 0;
-  await p.route("**/api/results", async (route) => {
+  await p.route("**/api/imports", async (route) => {
     if (route.request().method() !== "POST") return route.continue();
     writes++;
     await route.fulfill({ status: 503, json: { error: "Offline" } });
   });
   await custom(p);
   await expect.poll(() => writes).toBe(1);
-  await expect(p.locator(".toast")).toContainText("save this test");
+  await expect(p.locator(".toast")).toContainText("offline sync is unranked");
   await expect(p.locator(".results dd").nth(2)).toHaveText("100%");
   await button(p, "Next test").click();
   await expect(p.locator(".belt span").first()).toBeVisible();
@@ -96,7 +96,7 @@ test("keyboard accessible pages and dialogs have no automated WCAG A/AA violatio
   await button(p, "Settings").click();
   await expect(p.locator(".type-sample")).toBeVisible();
   await scan("settings");
-  await button(p, "Close").click();
+  await button(p, "Back to practice").click();
   await button(p, "Stats").click();
   await expect(p.locator(".auth")).toBeVisible();
   await scan("login");
@@ -111,4 +111,11 @@ test("keyboard accessible pages and dialogs have no automated WCAG A/AA violatio
   await button(p, "Stats").click();
   await expect(p.locator(".identity")).toBeVisible();
   await scan("profile");
+  await button(p, "Public profile").click();
+  await expect(p.locator(".rank-totals")).toBeVisible();
+  await scan("public profile");
+  await button(p, "Close").click();
+  await button(p, "Leaderboard").click();
+  await expect(p.locator(".rank-caption")).toBeVisible();
+  await scan("leaderboard");
 });

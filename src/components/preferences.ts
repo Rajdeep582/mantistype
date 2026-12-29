@@ -44,7 +44,7 @@ export const choices = {
   speedUnit: speedUnits,
   layout: layouts,
   guide: guides,
-  fingers: ["Fingertips", "Silhouettes"],
+  fingers: ["Fingertips", "Silhouettes", "Hands"],
   keyboardSize: keyboardSizes,
   sound: switches,
 } as const satisfies Partial<{ [K in keyof Settings]: readonly Settings[K][] }>;
@@ -112,6 +112,29 @@ export const unit = (key: Option | Amount) =>
           ? "%"
           : "";
 export const hints: Partial<Record<Bool | Option | Amount, string>> = {
+  accent: "Use the theme’s highlight color or choose one for the caret and active controls.",
+  font: "Choose the typeface for practice passages.",
+  size: "Set the size of the letters in the typing area.",
+  spacing: "Adjust the space between individual characters.",
+  lineHeight: "Choose how far apart lines of text appear.",
+  textWidth: "Set the width of the passage relative to the standard layout.",
+  length: "Select the length of passages in Quotes.",
+  language: "Choose the language for Code practice.",
+  drill: "Focus on a keyboard row or a group of keys in Drills.",
+  dictionary: "Choose the word pool for Time, Words, Adaptive and Zen.",
+  punctuation: "Add punctuation to generated words.",
+  numbers: "Mix numbers into generated passages.",
+  motion: "Choose how quickly the caret moves between characters.",
+  caret: "Choose the marker that shows where to type next.",
+  blink: "Let the caret blink while you wait to start.",
+  keyboardSize: "Scale the keyboard to fit your typing area.",
+  iso: "Show the additional key beside the left Shift key.",
+  fingers: "Choose how the guide shows hand placement.",
+  zones: "Tint the keys to show which finger reaches each one.",
+  muted: "Silence keypresses and error sounds.",
+  sound: "Choose a key sound. Selecting one unmutes audio and plays a sample.",
+  errorSound: "Use a softer sound for incorrect keystrokes.",
+  contrast: "Increase the contrast of secondary text and borders.",
   difficulty:
     "Expert ends a test on an incorrect word. Master ends it on the first incorrect key. Failed attempts stay out of history.",
   strict: "Retry the same character until it matches.",

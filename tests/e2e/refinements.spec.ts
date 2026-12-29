@@ -32,7 +32,7 @@ test("changes all appearance controls in place, persists and restores them", asy
   await p.getByRole("slider", { name: "Typing font size" }).fill("32");
   await p.getByRole("slider", { name: "Keyboard size" }).fill("80");
   await p.getByRole("slider", { name: "Typing area width" }).fill("85");
-  await by(p, "Close").click();
+  await by(p,"Back to practice").click();
   await expect(p.locator("[data-state=correct]")).toHaveCount(4);
   await expect(p.locator(".stream")).toHaveCSS("font-family", /Roboto Mono/);
   const changed = await dimensions();
@@ -45,7 +45,7 @@ test("changes all appearance controls in place, persists and restores them", asy
   await by(p, "Settings").click();
   await by(p, "Restore defaults").click();
   await expect(font).toHaveValue("Geist Mono");
-  await by(p, "Close").click();
+  await by(p,"Back to practice").click();
   expect(await dimensions()).toEqual(initial);
 });
 test("Caps Lock changes the Shift target without changing grading", async ({ page: p }) => {
@@ -208,7 +208,7 @@ test("maximum sizing stays in bounds across monitor scales and small devices", a
   await by(p, "Settings").click();
   for (const input of await p.locator(".scale-control input").all()) await input.press("End");
   await p.getByRole("combobox", { name: "Typing font", exact: true }).selectOption("JetBrains Mono");
-  await by(p, "Close").click();
+  await by(p,"Back to practice").click();
   await by(p, "Code").click();
   for (const [width, height] of [
     [320, 640],

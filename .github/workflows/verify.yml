@@ -17,6 +17,7 @@ jobs:
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
       - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npx --no-install esbuild netlify/functions/api.ts --bundle --platform=node --packages=external --format=esm --outfile="$RUNNER_TEMP/mantistype-api.mjs"
       - run: npm test
       - uses: actions/upload-artifact@v4
         if: always()
@@ -30,9 +31,9 @@ jobs:
           path: |
             dist/
             server/
-            src/settings.ts
-            src/history/schema.ts
+            src/
             package.json
             package-lock.json
             README.md
+            docs/launch.md
           retention-days: 7

@@ -1,4 +1,4 @@
-import { rate, type Stroke } from "./metrics";
+import { rate, type Stroke } from "./metrics.ts";
 import type { Settings } from "../settings";
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 export function split(text: string) {
@@ -15,6 +15,7 @@ export class Session {
   held = new Map<string, Stroke>();
   // A timestamp for each correct character still in the passage, in active time.
   private retained: Stroke[] = [];
+  private incorrect = new Map<number, Stroke>();
   get correct() {
     return this.retained.length;
   }
@@ -37,17 +38,21 @@ export class Session {
   start: number | null = null;
   pauseTime: number | null = null;
   finished = false;
+  partial = false;
+  interruptedRun = false;
   failed = false;
   difficulty: Settings["difficulty"] = "Normal";
   lockWord = false;
   blocked = false;
-  constructor(
-    text: string,
-    public limit = 0,
-    public zen = false,
-    public strict = false,
-    private nextBatch?: () => string,
-  ) {
+  limit: number;
+  zen: boolean;
+  strict: boolean;
+  private nextBatch?: () => string;
+  constructor(text: string, limit = 0, zen = false, strict = false, nextBatch?: () => string) {
+    this.limit = limit;
+    this.zen = zen;
+    this.strict = strict;
+    this.nextBatch = nextBatch;
     this.target = split(text);
     // Keep enough passage ahead for the widest viewport while generating in batches.
     this.bufferAhead = Math.max(1, Math.floor(this.target.length / 2));
@@ -64,6 +69,7 @@ export class Session {
       : Math.min(this.limit || Infinity, Math.max(0, (this.pauseTime ?? now) - this.start));
   }
   pause(now: number) {
+    if (this.start !== null && !this.finished) this.interruptedRun = true;
     this.pauseTime ??= now;
     this.held.clear();
     this.interrupted = true;
@@ -103,17 +109,28 @@ export class Session {
   }
   type(actual: string, code: string, now: number) {
     if (this.finished || this.pauseTime !== null) return false;
-    this.start ??= now;
     const down = this.elapsed(now);
     const expected = this.next;
     if (expected === undefined || (this.limit && down >= this.limit)) {
       this.finished = true;
       return false;
     }
-    const mismatch = expected !== actual;
     const normal = this.difficulty === "Normal";
     const requireKey = this.zen || (normal && this.strict);
     const requireWord = normal && this.lockWord && !requireKey;
+    // A skip needs at least one character in this word. Keep literal spaces
+    // (including indentation) and the grading rules of challenges intact.
+    if (
+      actual === " " &&
+      normal &&
+      !requireKey &&
+      !requireWord &&
+      !/\s/.test(expected) &&
+      (this.index === 0 || /\s/.test(this.target[this.index - 1]!))
+    )
+      return false;
+    this.start ??= now;
+    const mismatch = expected !== actual;
     // Only inspect the current word when it is submitted or the passage ends.
     const boundary =
       (requireWord || this.difficulty === "Expert") &&
@@ -123,7 +140,7 @@ export class Session {
         (!this.nextBatch && this.index + 1 === this.target.length));
     this.blocked = requireWord && boundary && (mismatch || this.unfinished());
     const wrong = mismatch || this.blocked;
-    const stroke = { expected, wrong, down, position: this.index, interrupted: this.interrupted };
+    const stroke = { actual, expected, wrong, down, position: this.index, interrupted: this.interrupted };
     this.interrupted = false;
     this.strokes.push(stroke);
     if (code) this.held.set(code, stroke);
@@ -138,6 +155,7 @@ export class Session {
       return wrong;
     }
     if (!this.blocked && (!wrong || !requireKey)) {
+      if (wrong) this.incorrect.set(this.index, stroke);
       if (wrong && actual === " " && !/\s/.test(expected)) {
         this.skipWord(stroke);
       } else {
@@ -179,6 +197,11 @@ export class Session {
       if (this.buffer.pop() === this.target[this.index]) {
         const removed = this.retained.pop()!;
         removed.erasedAt = now === undefined ? this.strokes.at(-1)!.down : this.elapsed(now);
+      }
+      const mistake = this.incorrect.get(this.index);
+      if (mistake) {
+        mistake.erasedAt = now === undefined ? this.strokes.at(-1)!.down : this.elapsed(now);
+        this.incorrect.delete(this.index);
       }
       if (this.target[this.index] === " ") this.wordsCompleted--;
     };

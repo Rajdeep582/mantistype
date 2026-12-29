@@ -1,8 +1,10 @@
 import { Session, split, composing } from "./engine/session";
 import { accuracy, rate } from "./engine/metrics";
-import { corpus } from "./engine/corpus";
+import { expanded, corpus } from "./engine/corpus";
 import { systemMap } from "./engine/layout";
 import { sound } from "./audio";
+import { detail } from "./engine/format";
+import { privateRequest } from "./account";
 import { Keyboard } from "./view/keyboard";
 import { Stream } from "./view/stream";
 import { plainDrill, type Settings } from "./settings";
@@ -17,6 +19,11 @@ let capsLocked = false;
 export type Finish = (session: Session, elapsed: number) => void;
 export class Practice {
   s: Session;
+  onStart?: () => void;
+  batchSeed = 0;
+  private batch = 0;
+  private mix: string[] = [];
+  private cue = -1;
   private abort = new AbortController();
   private keyboard: Keyboard;
   private stream: Stream;
@@ -47,15 +54,19 @@ export class Practice {
       prefs.mode === "Zen",
       prefs.strict,
       prefs.mode === "Time" || prefs.mode === "Zen"
-        ? () => corpus(prefs, Math.random() * 2 ** 32)
+        ? () => corpus(prefs, (this.batchSeed + ++this.batch * 2654435761) >>> 0, "", this.mix)
         : undefined,
     );
+    if (prefs.mix !== "Off")
+      void import("./learn/progress").then(({ mixWords }) => {
+        this.mix = mixWords(prefs, expanded);
+      });
     this.input = find("textarea");
     this.s.difficulty = this.s.zen ? "Normal" : prefs.difficulty;
     this.s.lockWord = prefs.lockWord;
     this.progress = find("[data-progress]");
     this.wpm = find("[data-wpm]");
-    this.foldCase = plainDrill(prefs);
+    this.foldCase = plainDrill(prefs) && text.toLowerCase() === text;
     this.host.classList.toggle("caps-on", capsLocked);
     this.board = find("svg.keyboard");
     this.stream = new Stream(find(".stream"), this.s, prefs);
@@ -69,6 +80,13 @@ export class Practice {
     window.addEventListener("keydown", this.key, opts);
     window.addEventListener("keyup", this.up, opts);
     window.addEventListener("blur", this.blur, opts);
+    window.addEventListener(
+      "layout-change",
+      () => {
+        if (this.prefs.layout === "Personal") this.redraw();
+      },
+      opts,
+    );
     document.addEventListener(
       "visibilitychange",
       () => {
@@ -96,6 +114,7 @@ export class Practice {
       "compositionend",
       (e) => {
         this.ime = false;
+        if (this.pausedByBlur && e.data) this.resume();
         if (this.s.pauseTime === null && e.data) this.insert(e.data, "");
         this.input.value = "";
       },
@@ -107,7 +126,9 @@ export class Practice {
         const event = e as InputEvent;
         if (event.isComposing || this.ime || event.inputType.includes("Composition")) return;
         e.preventDefault();
-        if (this.s.pauseTime !== null) this.resume();
+        if (this.pausedByBlur) this.resume();
+        if (this.s.pauseTime !== null) return;
+        if (event.inputType === "deleteWordBackward") this.erase(true);
         if (event.inputType === "insertText" && event.data) this.insert(event.data, "");
         if (event.inputType === "deleteContentBackward") this.erase(false);
         if (event.inputType === "insertLineBreak") this.insert("\n", "Enter");
@@ -121,9 +142,31 @@ export class Practice {
       },
       opts,
     );
-    this.input.addEventListener("paste", (e) => e.preventDefault(), opts);
+    this.input.addEventListener(
+      "paste",
+      (e) => {
+        this.s.interruptedRun = true;
+        e.preventDefault();
+      },
+      opts,
+    );
     this.tick();
     this.auto();
+    void this.ghost(prefs);
+  }
+  private async ghost(p: Settings) {
+    this.stream.setGhost([]);
+    if (p.ghost === "Off") return;
+    const key = detail(p);
+    const bins =
+      p.ghost === "Personal best"
+        ? await import("./learn/progress").then(
+            (m) => m.journal().ghosts[m.ghostKey(p, p.mode + " " + key)]?.bins,
+          )
+        : await privateRequest<number[]>("ghost?" + new URLSearchParams({ mode: p.mode, detail: key })).catch(
+            () => [],
+          );
+    if (!this.dead && this.prefs.ghost === p.ghost && bins) this.stream.setGhost(bins);
   }
   private auto() {
     if (this.prefs.layout === "Auto")
@@ -141,6 +184,7 @@ export class Practice {
     this.keyboard.target(this.s.next);
   }
   configure(p: Settings) {
+    if (p.ghost !== this.prefs.ghost) void this.ghost(p);
     if (
       ["layout", "iso", "guide", "fingers", "zones"].some(
         (k) => this.prefs[k as keyof Settings] !== p[k as keyof Settings],
@@ -173,6 +217,9 @@ export class Practice {
     this.pressedKeys.clear();
   }
   private blur = () => {
+    capsLocked = false;
+    this.keyboard.setLock(false);
+    this.host.classList.remove("caps-on");
     if (this.s.start !== null && this.s.pauseTime === null && !this.s.finished) {
       this.pause();
       this.pausedByBlur = true;
@@ -202,7 +249,7 @@ export class Practice {
     if (
       e.target !== this.input &&
       e.target instanceof HTMLElement &&
-      e.target.closest("dialog, select, input, textarea")
+      e.target.closest("dialog, .settings-page, select, input, textarea")
     )
       return;
     if (this.s.pauseTime !== null && !this.pausedByBlur) return;
@@ -233,15 +280,15 @@ export class Practice {
       if (!printable && !del) return;
       this.resume(now);
     }
+    let wrong = false;
     if (printable || del) {
       e.preventDefault();
       if (e.target !== this.input) this.focus();
       if (e.repeat && !del && this.pressedKeys.has(e.code)) return;
       if (del) this.erase(control, now);
-      else this.insert(key, e.code, now);
+      else wrong = this.insert(key, e.code, now);
     }
     if (!e.repeat || !this.pressedKeys.has(e.code)) {
-      const wrong = printable && this.s.strokes.at(-1)?.wrong === true;
       this.keyboard.press(e.code, wrong);
       this.pressedKeys.add(e.code);
       this.play(e.code, false, wrong);
@@ -270,10 +317,11 @@ export class Practice {
     this.queue(index, false);
   }
   private insert(text: string, code: string, now = performance.now()) {
-    if (this.s.finished || !text) return;
+    if (this.s.finished || !text) return false;
     // Grade the same characters the stream will paint, including IME and mobile input.
     if (this.foldCase) text = text.toLowerCase();
     const index = this.s.index;
+    const before = this.s.strokes.length;
     let wrong = false;
     if (text.length === 1) wrong = this.s.type(text, code, now);
     else
@@ -281,9 +329,12 @@ export class Practice {
         wrong = this.s.type(c, code, now) || wrong;
         if (this.s.finished) break;
       }
+    if (!this.s.finished && this.s.strokes.length === before) return false;
+    if (!before && this.s.strokes.length) this.onStart?.();
     if (!this.timer && !this.s.finished) this.schedule();
     this.queue(index, wrong);
     if (this.s.finished) this.finish(now);
+    return wrong;
   }
   private queue(i: number, wrong: boolean) {
     // Advance the guide on input, even when multiple keystrokes share a paint.
@@ -293,9 +344,9 @@ export class Practice {
     if (!document.body.classList.contains("typing")) document.body.classList.add("typing");
     if (!this.frame) this.frame = requestAnimationFrame(this.paint);
   }
-  private paint = (now: number) => {
+  private paint = () => {
     this.frame = 0;
-    this.stream.update(this.changed, false, now);
+    this.stream.update(this.changed);
     this.keyboard.activity(this.error);
     if (this.error) this.stream.error();
     this.error = false;
@@ -323,6 +374,13 @@ export class Practice {
     const set = (el: HTMLElement, text: string) => {
       if (el.textContent !== text) el.textContent = text;
     };
+    if (s.limit && this.prefs.cues && s.start !== null) {
+      const n = Math.ceil((s.limit - ms) / 1000);
+      if (n > 0 && n <= 3 && n !== this.cue) {
+        this.cue = n;
+        sound.cue(this.prefs, "countdown");
+      }
+    }
     if (s.limit) set(this.progress, Math.ceil((s.limit - ms) / 1000) + "s");
     else if (s.zen) set(this.progress, s.completedWords + (s.completedWords === 1 ? " word" : " words"));
     else if (this.prefs.mode === "Words" || this.prefs.mode === "Adaptive" || this.prefs.mode === "Drills")
@@ -337,17 +395,24 @@ export class Practice {
           : s.liveWpm(ms) * (unit === "CPM" ? 5 : 1);
     set(this.wpm, String(Math.round(speed)) + (unit === "Accuracy" ? "%" : ""));
     this.host.classList.toggle("blocked", s.blocked);
-    if (this.prefs.pace && !s.zen) this.stream.pace(ms);
+    if ((this.prefs.pace || this.prefs.ghost !== "Off") && !s.zen) this.stream.pace(ms);
     if (s.limit && ms >= s.limit && !s.finished) this.finish();
   };
+  bail() {
+    if (!this.s.strokes.length || this.s.finished) return;
+    this.s.partial = true;
+    this.finish();
+  }
   private finishing = false;
   finish(now = performance.now()) {
     const s = this.s;
     if (!s.strokes.length || this.finishing) return;
     this.finishing = true;
     s.finished = true;
+    // Key releases after the finish must not change timing while the analysis worker runs.
+    s.held.clear();
     this.stopClock();
-    this.show();
+    if (this.prefs.cues) sound.cue(this.prefs, s.failed ? "failed" : "finish");
     this.onFinish(s, s.elapsed(now));
   }
   destroy() {

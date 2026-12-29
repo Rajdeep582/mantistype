@@ -524,6 +524,10 @@
   .switcher {
     width: 100%;
   }
+  .dashboard .switcher button {
+    padding-inline: 6px;
+    flex: 1 0 auto;
+  }
   .switcher button {
     flex: 1;
   }

@@ -67,19 +67,21 @@ test("early Space skips to the next key, Backspace restores the prefix, and repe
   await expect(p.locator(".results")).toContainText("4 errors");
   await expect(p.locator(".results dd").nth(2)).toHaveText("71%");
 });
-test("mobile Space skips even an untouched word and can finish a passage", async ({ page: p }) => {
+test("mobile Space waits for a character and skips the remainder of a word", async ({ page: p }) => {
   await custom(p, "👩‍💻a  tree leaf");
   await p.locator(".field textarea").evaluate((el) => {
     el.dispatchEvent(
       new InputEvent("beforeinput", { inputType: "insertText", data: " ", bubbles: true, cancelable: true }),
     );
   });
+  await expect(p.locator("[data-state=skipped]")).toHaveCount(0);
+  await p.locator(".field textarea").evaluate(el=>el.dispatchEvent(new InputEvent("beforeinput",{inputType:"insertText",data:"👩‍💻 ",bubbles:true,cancelable:true})));
   await expect(p.locator("[data-code=KeyT] .cap")).toHaveClass(/target/);
-  await expect(p.locator("[data-state=skipped]")).toHaveCount(2);
-  await p.keyboard.type("tree ");
+  await expect(p.locator("[data-state=skipped]")).toHaveCount(1);
+  await p.keyboard.type("tree l");
   await p.keyboard.press("Space");
   await expect(p.locator(".results")).toContainText("2 errors");
-  await expect(p.locator(".results dd").nth(2)).toHaveText("71%");
+  await expect(p.locator(".results dd").nth(2)).toHaveText("78%");
 });
 test("Ctrl Backspace preserves the previous word across an incorrectly typed space", async ({ page: p }) => {
   await custom(p, "green leaf tree");

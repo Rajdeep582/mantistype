@@ -1,5 +1,6 @@
 node_modules
 .netlify/
+.vercel/
 dist
 test-results
 playwright-report
@@ -21,3 +22,11 @@ dist-ssr/
 .idea/
 Thumbs.db
 mantistype-*.zip
+
+# Internal research, audit reports, and test screenshots
+docs/audit-*.md
+docs/audit-visuals/
+docs/gap-analysis-report.md
+docs/gap-implementation-plan.md
+docs/qa-verification-log.md
+docs/rigorous-qa-report.md

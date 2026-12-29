@@ -22,21 +22,22 @@ const icons: Record<string, string> = {
 };
 const center = (key: Keycap) => [(key.x + key.width / 2) * 60, key.y * 60 + 30] as const;
 const zones = [
-  "#ff99b4",
-  "#ffc391",
-  "#a6daa4",
-  "#bba1ff",
-  "#86cbeb",
-  "#86cbeb",
-  "#bba1ff",
-  "#a6daa4",
-  "#ffc391",
-  "#ff99b4",
+  "#e69f00",
+  "#56b4e9",
+  "#009e73",
+  "#cc79a7",
+  "#f0e442",
+  "#f0e442",
+  "#cc79a7",
+  "#009e73",
+  "#56b4e9",
+  "#e69f00",
 ];
 export class Keyboard {
   model: ReturnType<typeof layout>;
   caps = new Map<string, SVGGElement>();
   private map = new Map<string, Keycap>();
+  private joints: SVGPolylineElement[] = [];
   private fingers: SVGGElement[] = [];
   private contours: SVGPathElement[] = [];
   private targetCode?: string;
@@ -62,6 +63,10 @@ export class Keyboard {
       this.map.set(code, key);
       const cap = svg("g", g, { class: "cap" });
       this.caps.set(code, cap);
+      if (p.zones && !heat && p.guide !== "Hidden") {
+        cap.style.setProperty("--zone", zones[key.finger]!);
+        cap.classList.add("zone");
+      }
       const shape = { x: -width * 30 + 4, y: -26, width: width * 60 - 8, height: 52, rx: 7.5 };
       if (p.iso && code === "Enter") {
         const d =
@@ -82,6 +87,24 @@ export class Keyboard {
         svg("rect", cap, { class: "ridge", x: -6, y: 15, width: 12, height: 2.5, rx: 1.25 });
     }
     if (heat || p.guide === "Keys only" || p.guide === "Hidden") return;
+    if (p.fingers === "Hands") {
+      // Fit the wrists inside the same bounds as the other guidance styles.
+      for (const x of [210, 690])
+        svg("path", host, {
+          d: "M" + (x - 100) + " 258 q0 -46 90 -40 q92 0 120 48 l-28 32 h-158Z",
+          class: "palm",
+        });
+      for (let i = 0; i < 10; i++)
+        this.joints.push(
+          svg("polyline", host, {
+            class: "joint",
+            fill: "none",
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round",
+            "stroke-width": i === 4 || i === 5 ? 32 : 26,
+          }),
+        );
+    }
     if (p.fingers === "Silhouettes") {
       for (let i = 0; i < 10; i++) this.contours.push(svg("path", host, { class: "outline" }));
     }
@@ -95,6 +118,17 @@ export class Keyboard {
       this.fingers.push(g);
       this.move(i);
     }
+  }
+  addGuideKey(cap: SVGGElement, key: Keycap) {
+    this.map.set(key.code, key);
+    this.model.keys.push(key);
+    this.caps.set(key.code, cap);
+  }
+  private separation = 0;
+  rehome(separation = 0) {
+    this.separation = separation;
+    this.host.querySelectorAll(".palm")[1]?.setAttribute("transform", "translate(" + separation + " 0)");
+    for (let i = 0; i < this.fingers.length; i++) this.move(i);
   }
   column(code: string) {
     const k = this.map.get(code);
@@ -146,14 +180,24 @@ export class Keyboard {
     const g = this.fingers[i]!;
     const key = destination ?? this.map.get(home[i]!)!;
     const [cx, y] = center(key);
-    const x = cx + (key.code === "Space" ? (i === 4 ? -76 : 76) : 0);
+    const x = cx + (key.code === "Space" ? (i === 4 ? -76 - this.separation : 76) : 0);
     g.style.transform = "translate(" + x + "px," + y + "px)";
     g.classList.toggle("active", !!destination);
     g.dataset.at = key.code;
+    const joint = this.joints[i];
+    if (joint) {
+      const base = i < 5 ? 215 : 685 + this.separation;
+      const root = base + (i < 5 ? i - 1.5 : i - 7.5) * 40;
+      joint.setAttribute(
+        "points",
+        root + ",280 " + (root + x) / 2 + "," + ((y + 270) / 2 - 18) + " " + x + "," + (y + 17),
+      );
+      joint.classList.toggle("reach", !!destination);
+    }
     if (this.p.fingers === "Silhouettes") {
       const [restX] = center(this.map.get(home[i]!)!);
-      const a = restX + (i === 4 ? -76 : i === 5 ? 76 : 0);
-      const palm = i < 5 ? 300 : 580;
+      const a = restX + (i === 4 ? -76 - this.separation : i === 5 ? 76 : 0);
+      const palm = i < 5 ? 300 : 580 + this.separation;
       this.contours[i]!.setAttribute(
         "d",
         "M" +

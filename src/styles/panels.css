@@ -17,20 +17,9 @@ dialog::backdrop {
   background: rgb(0 0 0 / 0.48);
   backdrop-filter: blur(7px);
 }
-dialog[open] {
-  animation: arrive 0.16s ease-out;
-}
-@keyframes arrive {
-  from {
-    opacity: 0.3;
-    transform: translateY(6px);
-  }
-}
-.drawer {
-  margin: 0 0 0 auto;
-  height: 100svh;
-  max-height: 100svh;
-  border-radius: 18px 0 0 18px;
+dialog[open],
+dialog[open]::backdrop {
+  animation: reveal 125ms ease-out;
 }
 .panel {
   padding: 18px 24px 26px;
@@ -273,10 +262,6 @@ dialog[open] {
     padding: 0;
   }
 }
-.drawer::backdrop {
-  background: rgb(0 0 0 / 0.25);
-  backdrop-filter: none;
-}
 .appearance-head {
   display: flex;
   align-items: center;
@@ -334,9 +319,6 @@ dialog[open] {
   .panel label {
     min-height: 48px;
   }
-  .drawer .panel {
-    padding: 12px;
-  }
 }
 .scale-control input[type="range"] {
   appearance: none;
@@ -382,34 +364,6 @@ dialog[open] {
   .commands {
     scroll-padding-block: 6px;
   }
-}
-.drawer {
-  scroll-padding: 74px 0 18px;
-}
-.drawer .panel-title {
-  padding-block: 14px;
-  margin: -10px 0 12px;
-  border-bottom: 1px solid var(--border);
-}
-.drawer .dismiss {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--soft);
-  width: 32px;
-  height: 32px;
-}
-.drawer .dismiss:hover,
-.drawer select:hover {
-  background-color: var(--tint);
-}
-.drawer select {
-  width: min(188px, 52%);
-  cursor: pointer;
-}
-.drawer select option {
-  background: var(--panel);
-  color: var(--ink);
 }
 .type-sample {
   text-align: center;
@@ -490,13 +444,6 @@ dialog[open] {
 @media (max-width: 465px) {
   .theme-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .drawer {
-    width: 100vw;
-    border-radius: 0;
-  }
-  .drawer select {
-    min-width: 0;
   }
 }
 .about-panel {

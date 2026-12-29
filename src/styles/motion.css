@@ -1,0 +1,101 @@
+/* Reveal each surface as one unit. Never animate the passage glyphs or scores individually. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes buffer {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.results,
+.lesson-summary {
+  animation: reveal 125ms ease-in-out;
+}
+.app:not([data-settings]) > .stage .track,
+.settings-page,
+.studio-section,
+.trainer,
+.studio .single,
+.player-view,
+.rank-view,
+.totals,
+.score-list,
+.settings-content .preference-group,
+.studio details[open] > :is(.tiles, .posture, .control-grid) {
+  animation: reveal 125ms ease-out;
+}
+.caret,
+.lesson-caret,
+.studio .tape {
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.35, 0.24, 0.65, 0.76);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  .caret,
+  .lesson-caret,
+  .studio .tape {
+    transition-timing-function: linear(
+      0,
+      0.067 10%,
+      0.159 20%,
+      0.264 30%,
+      0.378 40%,
+      0.5,
+      0.622 60%,
+      0.736 70%,
+      0.841 80%,
+      0.933 90%,
+      1
+    );
+  }
+}
+.loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 5rem;
+  font-size: 0.85rem;
+  color: var(--dim);
+  animation: reveal 125ms 160ms backwards;
+}
+.loading::before {
+  content: "";
+  width: 1em;
+  height: 1em;
+  border: 2px solid var(--tint);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: buffer 0.75s linear infinite;
+}
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+.stage[aria-busy] .field,
+.stage[aria-busy] .keyboard {
+  visibility: hidden;
+}
+.stage:not([aria-busy]) > .loading {
+  display: none;
+}
+.report-loading {
+  display: none;
+}
+.stage[data-finishing] {
+  pointer-events: none;
+}
+.app:has(.stage[data-finishing]) .report-loading {
+  display: contents;
+}
+.report-loading .loading {
+  animation-delay: 150ms;
+}

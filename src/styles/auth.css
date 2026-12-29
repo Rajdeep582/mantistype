@@ -55,6 +55,12 @@
   display: grid;
   gap: 16px;
 }
+.auth form small {
+  color: var(--legend);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+}
 .auth form label {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -136,7 +142,7 @@
 .identity > div:nth-child(2) {
   max-width: min(45vw, 278px);
 }
-@media (max-width: 940px) {
+@media (max-width: 1060px) {
   .tools :is(.account-toggle, .about-toggle) {
     justify-content: center;
     width: 40px;
@@ -155,7 +161,7 @@
     font-size: 16px;
   }
 }
-@media (max-height: 710px) {
+@media (max-height: 860px) {
   .auth-panel .panel {
     padding-block: 18px 12px;
   }
@@ -175,5 +181,24 @@
   }
   .auth .switcher {
     margin-bottom: 12px;
+  }
+}
+@media (max-height: 760px) {
+  .auth:has(#password-hint) > p {
+    display: none;
+  }
+  .auth:has(#password-hint) h2 {
+    margin-bottom: 12px;
+  }
+}
+@media (max-height: 660px) {
+  .auth:has(#password-hint) .brand-mark {
+    display: none;
+  }
+  .auth:has(#password-hint) h2 {
+    font-size: 19px;
+  }
+  .auth form:has(#password-hint) {
+    gap: 8px;
   }
 }

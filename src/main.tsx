@@ -1,7 +1,16 @@
+import { Loading } from "./components/Loading";
 import { createRoot } from "react-dom/client";
-import { Component, type ReactNode } from "react";
+import { lazy, Suspense, Component, type ReactNode } from "react";
 import "./styles/app.css";
+import "@fontsource/atkinson-hyperlegible/latin-400.css";
+import "@fontsource/lora/latin-400.css";
 import App from "./App";
+const viewport = window.visualViewport;
+if (viewport && matchMedia("(pointer:coarse)").matches) {
+  const fit = () => document.body.classList.toggle("soft-input", viewport.height < innerHeight * 0.75);
+  viewport.addEventListener("resize", fit);
+  fit();
+}
 class Recovery extends Component<{ children: ReactNode }> {
   state = { failed: false };
   static getDerivedStateFromError() {
@@ -20,8 +29,15 @@ class Recovery extends Component<{ children: ReactNode }> {
     );
   }
 }
+const Studio = lazy(() => import("./learn/Studio"));
 createRoot(document.getElementById("root")!).render(
   <Recovery>
-    <App />
+    {/^\/(learn|account|u|r|c|cert|privacy|terms)(\/|$)/.test(location.pathname) ? (
+      <Suspense fallback={<Loading overlay>Opening mantistype…</Loading>}>
+        <Studio />
+      </Suspense>
+    ) : (
+      <App />
+    )}
   </Recovery>,
 );
